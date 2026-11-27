@@ -360,7 +360,7 @@ class KitchenSkills(Node):
         steps = [(f'drive to {label}', (x, y, yaw))]
         if abs(wrap(yaw - syaw)) > TURN_MIN:
             tx, ty = self.scene['turn_point']
-            steps = [('back out to the aisle centre', (tx, ty, syaw)),
+            steps = [('go to the aisle centre', (tx, ty, syaw)),
                      (f'turn {abs(math.degrees(wrap(yaw - syaw))):.0f} deg there', (tx, ty, yaw)),
                      (f'drive to {label}', (x, y, yaw))]
         t0, done = time.time(), []
@@ -435,15 +435,24 @@ class KitchenSkills(Node):
 
     @staticmethod
     def gz_service(service, reqtype, req, what):
-        """Calls a Gazebo service (gz CLI); raises SkillError, saying what failed, if it does not answer true."""
-        try:
-            out = subprocess.run(['gz', 'service', '-s', f'/world/{WORLD}/{service}', '--reqtype', reqtype,
-                                  '--reptype', 'gz.msgs.Boolean', '--timeout', '3000', '--req', req],
-                                 capture_output=True, text=True, timeout=10)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise SkillError(f'could not {what} in the simulator: {e}') from e
-        if 'data: true' not in out.stdout:
-            raise SkillError(f'the simulator refused to {what}: {(out.stdout + out.stderr).strip()[:200]}')
+        """Calls a Gazebo service (gz CLI); raises SkillError, saying what failed, if it does not answer true.
+
+        Gazebo now and then lets a call time out (seen once in 30 hand-offs); such calls are repeated
+        up to two more times. A call that Gazebo answers with false is not repeated."""
+        for attempt in range(3):
+            try:
+                out = subprocess.run(['gz', 'service', '-s', f'/world/{WORLD}/{service}', '--reqtype', reqtype,
+                                      '--reptype', 'gz.msgs.Boolean', '--timeout', '3000', '--req', req],
+                                     capture_output=True, text=True, timeout=10)
+            except (OSError, subprocess.TimeoutExpired) as e:
+                raise SkillError(f'could not {what} in the simulator: {e}') from e
+            if 'data: true' in out.stdout:
+                return
+            answer = (out.stdout + out.stderr).strip()
+            if 'timed out' not in answer.lower():
+                break
+        raise SkillError(f'the simulator refused to {what}: {answer[:200]}'
+                         + (f' (tried {attempt + 1} times)' if attempt else ''))
 
     def set_pose(self, name, position, yaw):
         """Moves a model in Gazebo (service /world/kitchen/set_pose)."""

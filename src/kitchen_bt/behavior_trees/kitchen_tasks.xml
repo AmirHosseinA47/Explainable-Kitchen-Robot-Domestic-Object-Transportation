@@ -17,25 +17,25 @@
     <Sequence name="set_the_table">
       <SubTree ID="PrepareRobot" name="prepare_robot"/>
       <SubTree ID="TransportObject" name="transport_milk" object="milk"
-               source="counter" look_target="1.40;0.55;0.95" target="island" goal="-0.85;1.20"/>
+               source="counter" look_target="1.40;0.55;0.95" target="island" goal="-0.85;0.75"/>
       <SubTree ID="TransportObject" name="transport_cereal" object="breakfast_cereal"
-               source="counter" look_target="1.40;0.80;0.96" target="island" goal="-0.85;0.75"/>
+               source="counter" look_target="1.40;0.80;0.96" target="island" goal="-1.27;0.75"/>
       <SubTree ID="TransportObject" name="transport_bowl" object="bowl"
-               source="counter" look_target="1.40;0.35;0.89" target="island" goal="-0.85;1.00"/>
+               source="counter" look_target="1.40;0.35;0.89" target="island" goal="-1.06;0.75"/>
       <ParkArms name="park_arms_at_end"/>
     </Sequence>
   </BehaviorTree>
 
-  <!-- The reverse, in reverse order: the bowl in front is taken away first. -->
+  <!-- The reverse, in reverse order. -->
   <BehaviorTree ID="CleanTable">
     <Sequence name="clean_the_table">
       <SubTree ID="PrepareRobot" name="prepare_robot"/>
       <SubTree ID="TransportObject" name="transport_bowl" object="bowl"
-               source="island" look_target="-0.85;1.00;0.89" target="counter" goal="1.40;0.35"/>
+               source="island" look_target="-1.06;0.75;0.89" target="counter" goal="1.40;0.35"/>
       <SubTree ID="TransportObject" name="transport_cereal" object="breakfast_cereal"
-               source="island" look_target="-0.85;0.75;0.96" target="counter" goal="1.40;0.80"/>
+               source="island" look_target="-1.27;0.75;0.96" target="counter" goal="1.40;0.80"/>
       <SubTree ID="TransportObject" name="transport_milk" object="milk"
-               source="island" look_target="-0.85;1.20;0.95" target="counter" goal="1.40;0.55"/>
+               source="island" look_target="-0.85;0.75;0.95" target="counter" goal="1.40;0.55"/>
       <ParkArms name="park_arms_at_end"/>
     </Sequence>
   </BehaviorTree>

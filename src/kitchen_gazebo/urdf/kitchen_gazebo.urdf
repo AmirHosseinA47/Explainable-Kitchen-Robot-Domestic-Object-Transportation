@@ -1823,15 +1823,15 @@
       <inertia ixx="1" ixy="0.0" ixz="0.0" iyy="1" iyz="0.0" izz="1" />
     </inertial>
     <visual>
-      <origin rpy="0 0 0" xyz="0 0 1.25" />
+      <origin rpy="0 0 0" xyz="-0.2190 0.0000 1.2500" />
       <geometry>
-        <box size="1.1376 0.15 2.5" />
+        <box size="0.6996 0.1500 2.5000" />
       </geometry>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 1.25" />
+      <origin rpy="0 0 0" xyz="-0.2190 0.0000 1.2500" />
       <geometry>
-        <box size="1.1376 0.15 2.5" />
+        <box size="0.6996 0.1500 2.5000" />
       </geometry>
     </collision>
   </link>

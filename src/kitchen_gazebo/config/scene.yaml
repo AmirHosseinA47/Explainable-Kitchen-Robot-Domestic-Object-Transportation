@@ -1,12 +1,22 @@
 # The kitchen scenario in one place (map frame; metres, radians). Read by kitchen_sim.launch.py
-# (where the objects start) and kitchen_skills.py (where the robot stands, where things go).
+# (robot start, objects, furniture), make_gazebo_urdfs.py and make_kitchen_map.py (entrance) and
+# kitchen_skills.py (where the robot stands, where things go).
 #
-# Deviations from the lab (pycram transport_demo.py), all forced by physics:
+# Deviations from the lab (pycram transport_demo.py):
 #  - Start poses: the lab puts the milk at (1.4, 0.2) and the bowl at (1.4, 0.0), above the sink
 #    basin (y -0.61..0.25); in Gazebo they would fall in. Here all three stand left of the sink.
-#  - Table poses: the lab's bowl target (-0.68, 0.6) is on the island's edge (x -0.667) and
-#    overlaps the milk target (-0.78, 0.6). Here: cereal left, bowl centre, milk right, at least
-#    25 cm from the island's end (y 0.494): at 6 cm a slightly tilted cereal box fell off (tested).
+#  - The robot starts outside the kitchen and drives in through the entrance. The lab's entrance
+#    (1.49 m) is narrower than the PR2 with parked arms (1.44 m footprint plus link size), so the
+#    entrance is widened by shortening the wall east of it (`entrance` below).
+#  - Table poses: the long sides of the island have chairs, so the robot sets the table from the
+#    island's south end. The objects stand 26 cm from that end (at 6 cm a slightly tilted cereal
+#    box fell off, tested) and at least 7 cm apart.
+
+robot_start: [0.29, -4.5, 1.5708]   # x, y, yaw: outside, facing the entrance
+
+entrance:           # the gap in the south wall; kitchen_wall_1 now starts at this x (lab: 0.812)
+  wall: kitchen_wall_1
+  wall_starts_at_x: 1.25   # gap -0.676 .. 1.25 = 1.93 m
 
 objects:            # model origin when standing on the counter: x, y, z, yaw
   milk:             [1.40, 0.55, 0.942, 0.0]
@@ -14,9 +24,9 @@ objects:            # model origin when standing on the counter: x, y, z, yaw
   bowl:             [1.40, 0.35, 0.886, 0.0]
 
 table_poses:        # setting the table: where each object goes on the island (x, y)
-  milk:             [-0.85, 1.20]
-  breakfast_cereal: [-0.85, 0.75]
-  bowl:             [-0.85, 1.00]
+  milk:             [-0.85, 0.75]
+  breakfast_cereal: [-1.27, 0.75]
+  bowl:             [-1.06, 0.75]
 
 surfaces:           # top heights
   counter: 0.852
@@ -24,7 +34,19 @@ surfaces:           # top heights
 
 standing_poses:     # where the PR2 stands to work at a surface (x, y, yaw)
   counter: [0.70, 0.55, 0.0]
-  island:  [-0.22, 0.95, 3.14159]
+  island:  [-1.06, 0.04, 1.5708]   # at the island's south end, facing it
 
-turn_point: [0.255, 0.5]   # aisle centre: the only place the PR2 with parked arms can turn
+turn_point: [0.255, 0.30]  # aisle centre: where the PR2 with parked arms can turn (0.81 m circle)
 torso_height: 0.30         # the lab's "high" torso position, kept while working
+
+# Static furniture and people spawned with the kitchen: model (folder in models/), x, y, yaw
+# (a chair faces +x at yaw 0, so the east chairs face west towards the island).
+# `in_map: true` puts the model's footprint (size x, y) into the navigation map; the others are
+# found by the robot's laser while it drives.
+furniture:
+  chair_east_1:   {model: chair, pose: [-0.415, 1.311, 3.1416],    size: [0.45, 0.45], in_map: true}
+  chair_east_2:   {model: chair, pose: [-0.415, 2.127, 3.1416],    size: [0.45, 0.45], in_map: true}
+  chair_west_1:   {model: chair, pose: [-1.717, 1.311, 0.0],    size: [0.45, 0.45], in_map: true}
+  chair_west_2:   {model: chair, pose: [-1.717, 2.127, 0.0],    size: [0.45, 0.45], in_map: true}
+  boxes:          {model: cardboard_boxes, pose: [1.6, -2.26, 0.0], size: [0.6, 0.4], in_map: false}
+  person:         {model: standing_person, pose: [-2.45, 1.6, 1.5708], size: [0.5, 0.35], in_map: false}

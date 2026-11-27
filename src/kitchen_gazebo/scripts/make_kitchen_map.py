@@ -2,23 +2,29 @@
 """Builds the 2D occupancy map of the IAI kitchen for Nav2 from the lab's kitchen model.
 
 Input: config/kitchen_footprints.json - the axis-aligned box of every kitchen link, measured
-with the lab's own physics engine (pybullet) on the lab's kitchen URDF.
+with the lab's own physics engine (pybullet) on the lab's kitchen URDF - and config/scene.yaml:
+the widened entrance, the yard outside it where the robot starts, and the furniture marked
+`in_map` (the chairs).
 Output: maps/kitchen.pgm and maps/kitchen.yaml (Nav2 map_server format).
 
     python3 src/kitchen_gazebo/scripts/make_kitchen_map.py
 """
 import json
+import math
 import pathlib
 
 import numpy as np
+import yaml
 
 PACKAGE = pathlib.Path(__file__).resolve().parents[1]
 FOOTPRINTS = PACKAGE / 'config' / 'kitchen_footprints.json'
+SCENE = PACKAGE / 'config' / 'scene.yaml'
 MAP_DIR = PACKAGE / 'maps'
 
 RESOLUTION = 0.05             # m per cell
 ROBOT_HEIGHT_RANGE = (0.02, 2.0)  # an object blocks the robot if it overlaps these heights
 ROOM = {'x': (-3.95, 1.95), 'y': (-2.03, 3.15)}  # outer face of the kitchen walls
+YARD = {'x': (-2.0, 2.6), 'y': (-5.6, -2.03)}     # free floor outside the entrance (robot start)
 MARGIN = 0.25                 # map border around the room, m
 FREE, OCCUPIED = 254, 0
 
@@ -29,14 +35,27 @@ def cell_index(value, origin):
 
 def main():
     boxes = json.loads(FOOTPRINTS.read_text())
-    x0, x1 = ROOM['x'][0] - MARGIN, ROOM['x'][1] + MARGIN
-    y0, y1 = ROOM['y'][0] - MARGIN, ROOM['y'][1] + MARGIN
+    scene = yaml.safe_load(SCENE.read_text())
+    entrance = scene['entrance']
+    for b in boxes:
+        if b['link'] == entrance['wall']:
+            b['min'][0] = float(entrance['wall_starts_at_x'])
+    for name, item in scene.get('furniture', {}).items():
+        if item.get('in_map'):
+            x, y, yaw = item['pose']
+            hx, hy = item['size'][0] / 2, item['size'][1] / 2
+            ex = abs(math.cos(yaw)) * hx + abs(math.sin(yaw)) * hy
+            ey = abs(math.sin(yaw)) * hx + abs(math.cos(yaw)) * hy
+            boxes.append({'link': name, 'min': [x - ex, y - ey, 0.0], 'max': [x + ex, y + ey, 0.9]})
+    x0, x1 = min(ROOM['x'][0], YARD['x'][0]) - MARGIN, max(ROOM['x'][1], YARD['x'][1]) + MARGIN
+    y0, y1 = min(ROOM['y'][0], YARD['y'][0]) - MARGIN, max(ROOM['y'][1], YARD['y'][1]) + MARGIN
     width, height = cell_index(x1, x0), cell_index(y1, y0)
     grid = np.full((height, width), OCCUPIED, dtype=np.uint8)  # rows = y, cols = x
 
-    # Inside the walls is free, outside is not reachable.
-    grid[cell_index(ROOM['y'][0], y0):cell_index(ROOM['y'][1], y0),
-         cell_index(ROOM['x'][0], x0):cell_index(ROOM['x'][1], x0)] = FREE
+    # Inside the walls and the yard in front of the entrance are free; the rest is not reachable.
+    for area in (ROOM, YARD):
+        grid[cell_index(area['y'][0], y0):cell_index(area['y'][1], y0),
+             cell_index(area['x'][0], x0):cell_index(area['x'][1], x0)] = FREE
 
     blocking = [b for b in boxes
                 if b['max'][2] > ROBOT_HEIGHT_RANGE[0] and b['min'][2] < ROBOT_HEIGHT_RANGE[1]]

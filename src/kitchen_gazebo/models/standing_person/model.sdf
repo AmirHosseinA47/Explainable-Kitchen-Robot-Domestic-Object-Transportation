@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- A person standing in the kitchen: the "Standing person" model by OpenRobotics on Gazebo Fuel
+     (made with MakeHuman, license CC0 1.0). Gazebo downloads it on the first start (about 26 MB,
+     needs internet once) and keeps it in ~/.gz/fuel. Static: the person does not move. -->
+<sdf version="1.9">
+  <model name="standing_person">
+    <static>true</static>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Standing person</uri>
+      <name>person</name>
+    </include>
+  </model>
+</sdf>

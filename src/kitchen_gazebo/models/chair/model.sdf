@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<!-- A simple wooden kitchen chair (made for this project): seat 42 x 42 cm at 45 cm, backrest up
+     to 86 cm on the -x side, so a person sitting on it faces +x. Static. -->
+<sdf version="1.9">
+  <model name="chair">
+    <static>true</static>
+    <link name="link">
+      <collision name="seat_collision">
+        <pose>0 0 0.435 0 0 0</pose>
+        <geometry><box><size>0.42 0.42 0.03</size></box></geometry>
+      </collision>
+      <visual name="seat_visual">
+        <pose>0 0 0.435 0 0 0</pose>
+        <geometry><box><size>0.42 0.42 0.03</size></box></geometry>
+        <material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material>
+      </visual>
+      <collision name="leg0_collision">
+        <pose>0.18 0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="leg0_visual">
+        <pose>0.18 0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="leg1_collision">
+        <pose>0.18 -0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="leg1_visual">
+        <pose>0.18 -0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="leg2_collision">
+        <pose>-0.18 0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="leg2_visual">
+        <pose>-0.18 0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="leg3_collision">
+        <pose>-0.18 -0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="leg3_visual">
+        <pose>-0.18 -0.18 0.21 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="back_post0_collision">
+        <pose>-0.195 0.18 0.66 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="back_post0_visual">
+        <pose>-0.195 0.18 0.66 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="back_post1_collision">
+        <pose>-0.195 -0.18 0.66 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+      </collision>
+      <visual name="back_post1_visual">
+        <pose>-0.195 -0.18 0.66 0 0 0</pose>
+        <geometry><box><size>0.03 0.03 0.42</size></box></geometry>
+        <material><ambient>0.42 0.27 0.15 1</ambient><diffuse>0.42 0.27 0.15 1</diffuse></material>
+      </visual>
+      <collision name="backrest_collision">
+        <pose>-0.195 0 0.76 0 0 0</pose>
+        <geometry><box><size>0.03 0.39 0.2</size></box></geometry>
+      </collision>
+      <visual name="backrest_visual">
+        <pose>-0.195 0 0.76 0 0 0</pose>
+        <geometry><box><size>0.03 0.39 0.2</size></box></geometry>
+        <material><ambient>0.55 0.36 0.2 1</ambient><diffuse>0.55 0.36 0.2 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

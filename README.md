@@ -32,6 +32,10 @@ run with real physics and real navigation, and every robot action reports what h
 ## What the simulation does
 
 - **Kitchen and robot:** the lab's IAI kitchen model and the lab's PR2 model in Gazebo Harmonic.
+- **Scene:** the robot starts outside the kitchen and drives in through the entrance, which is
+  widened so the PR2 fits. A stack of boxes stands outside against the wall next to the entrance
+  (not on the robot's map; the laser sees it). Four chairs stand
+  at the long sides of the island, and a person stands in the kitchen (not moving).
 - **Navigation:** Nav2 drives the robot between the sink counter and the kitchen island on a map
   generated from the kitchen model.
 - **Perception:** a simulated head camera detects an object when it is inside the camera's field of view.
@@ -52,10 +56,11 @@ Results of a full run from a fresh start (simulated time):
 
 | Scenario | Result | Time | Distance of milk / cereal / bowl from their goals |
 |----------|--------|------|---------------------------------------------------|
-| set the table (counter → island) | success | 131 s | 0.0 / 0.1 / 0.2 cm |
-| clean the table (island → counter) | success | 107 s | 0.0 / 0.1 / 0.2 cm |
+| set the table (outside → counter → island) | success | 158 s | 0.0 / 0.1 / 0.2 cm |
+| clean the table (island → counter) | success | 120 s | 0.0 / 0.1 / 0.2 cm |
 
-(About 24 s of each run are the 4 s waits before each object moves.)
+(About 24 s of each run are the 4 s waits before each object moves; the set run also includes the
+drive from outside to the counter.)
 
 Typical explanations when something is not possible (each is the skill's own answer):
 
@@ -143,6 +148,10 @@ ros2 service call /kitchen_skills/execute kitchen_interfaces/srv/Skill \
 
 ### Troubleshooting
 
+- **The first start takes longer and the person is missing for a while:** Gazebo downloads the
+  person model (about 26 MB) from Gazebo Fuel on the first start and keeps it in `~/.gz/fuel`. This
+  needs internet once.
+
 - **The simulation is very slow or Gazebo shows no window (WSL):** update WSL (`wsl --update`) and the
   Windows graphics driver; `gui:=false` runs Gazebo without its window, RViz still shows the robot.
 - **The behaviour tree waits forever:** the robot skills start about 20 s after the simulation; wait for
@@ -170,9 +179,14 @@ rebuild, e.g. `python3 src/kitchen_gazebo/scripts/make_gazebo_urdfs.py && colcon
   (mobile base, a camera it can aim, a way to carry the objects) is fine. The simulation uses the
   lab's PR2. If the robot is changed, the kitchen, objects, behaviour tree and explanation layer stay;
   the robot model, the head aiming and the Nav2 footprint change.
-- **Differences to the original lab:** the robot starts at (0.2, 0.6) instead of (1, 2), where its
-  base would be inside the oven; the objects stand next to the sink instead of above its basin; the
-  goals on the island are spread so the objects do not touch; the robot stands at the island's edge
-  instead of inside it. Instead of grasping, objects move into the robot's hand (see Carrying).
+- **Differences to the original lab:** the robot starts outside the kitchen instead of at (1, 2),
+  where its base would be inside the oven; the entrance is 1.93 m wide instead of 1.49 m (the PR2 with
+  parked arms does not fit through the lab's); the objects stand next to the sink instead of above
+  its basin; chairs, a stack of boxes and a person are added; with chairs at the island's long sides,
+  the robot sets the table from the island's south end, and the goals there are spread so the
+  objects do not touch. Instead of grasping, objects move into the robot's hand (see Carrying).
+  All positions are in `src/kitchen_gazebo/config/scene.yaml`.
+- **Models added for the scene:** the chair and the boxes were made for this project; the person is
+  OpenRobotics' "Standing person" from Gazebo Fuel (CC0 1.0).
 - **Licenses:** the kitchen meshes come from `code-iai/iai_maps`, which declares no license; keep this
   in mind before making the repository public.
