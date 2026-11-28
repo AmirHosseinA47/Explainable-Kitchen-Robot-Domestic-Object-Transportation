@@ -147,13 +147,6 @@ ros2 service call /kitchen_skills/execute kitchen_interfaces/srv/Skill \
   person model (about 26 MB) from Gazebo Fuel on the first start and keeps it in `~/.gz/fuel`. This
   needs internet once.
 
-- **The simulation is very slow or Gazebo shows no window (WSL):** update WSL (`wsl --update`) and the
-  Windows graphics driver; `gui:=false` runs Gazebo without its window, RViz still shows the robot.
-- **The behaviour tree waits forever:** the robot skills start about 20 s after the simulation; wait for
-  `kitchen skills ready` in terminal 1.
-- **Processes from an earlier run are still alive:** close all terminals of the previous run (or stop
-  them with Ctrl+C) before starting a new one.
-
 ## Repository layout
 
 | Package | Contents |
