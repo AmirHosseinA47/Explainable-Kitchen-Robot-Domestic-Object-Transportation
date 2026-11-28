@@ -163,11 +163,9 @@ rebuild, e.g. `python3 src/kitchen_gazebo/scripts/make_gazebo_urdfs.py && colcon
 
 ## Notes
 
-- **Robot:** The project does not have to use the exact PR2; any robot with the same functionality
-  (mobile base, a camera it can aim, a way to carry the objects) is fine. The simulation uses the
-  lab's PR2. If the robot is changed, the kitchen, objects, behaviour tree, and explanation layer stay;
+- **Robot:** The simulation uses the lab's PR2. If the robot is changed, the kitchen, objects, behaviour tree, and explanation layer stay;
   the robot model, the head aiming, and the Nav2 footprint change.
-- **Differences to the original lab:** the robot starts outside the kitchen instead of at (1, 2),
+- **Differences to the original lab:** The robot starts outside the kitchen instead of at (1, 2),
   where its base would be inside the oven; the entrance is 1.93 m wide instead of 1.49 m (the PR2 with
   parked arms does not fit through the lab's); the objects stand next to the sink instead of above
   its basin; chairs, a stack of boxes and a person are added; with chairs at the island's long sides,
@@ -176,5 +174,3 @@ rebuild, e.g. `python3 src/kitchen_gazebo/scripts/make_gazebo_urdfs.py && colcon
   All positions are in `src/kitchen_gazebo/config/scene.yaml`.
 - **Models added for the scene:** the chair and the boxes were made for this project; the person is
   OpenRobotics' "Standing person" from Gazebo Fuel (CC0 1.0).
-- **Licenses:** the kitchen meshes come from `code-iai/iai_maps`, which declares no license; keep this
-  in mind before making the repository public.
