@@ -9,7 +9,13 @@ install(PROGRAMS
   scripts/nav_test.py
   scripts/make_bridge_config.py
   scripts/pr2_ik.py
+  scripts/scene_variants.py
   scripts/kitchen_skills.py
   scripts/skills_demo.py
+  scripts/kitchen_knowledge.py
+  scripts/kitchen_interaction.py
+  scripts/kitchen_monitor.py
+  scripts/acceptance_check.py
+  scripts/run_acceptance.sh
   DESTINATION lib/${PROJECT_NAME})
 ament_package()

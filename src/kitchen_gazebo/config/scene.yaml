@@ -1,52 +1,265 @@
 # The kitchen scenario in one place (map frame; metres, radians). Read by kitchen_sim.launch.py
-# (robot start, objects, furniture), make_gazebo_urdfs.py and make_kitchen_map.py (entrance) and
-# kitchen_skills.py (where the robot stands, where things go).
+# (robot start, objects, furniture, variants), make_gazebo_urdfs.py and make_kitchen_map.py (entrance,
+# chairs) and kitchen_skills.py (where the robot stands, where things go, the battery, the variant
+# in force).
 #
 # Deviations from the lab (pycram transport_demo.py):
-#  - Start poses: the lab puts the milk at (1.4, 0.2) and the bowl at (1.4, 0.0), above the sink
-#    basin (y -0.61..0.25); in Gazebo they would fall in. Here all three stand left of the sink.
-#  - The robot starts outside the kitchen and drives in through the entrance. The lab's entrance
-#    (1.49 m) is narrower than the PR2 with parked arms (1.44 m footprint plus link size), so the
-#    entrance is widened by shortening the wall east of it (`entrance` below).
+#  - Start poses: in the lab all three objects stand on the counter. Here they start put away:
+#    the milk in the fridge, the cereal in a drawer under the oven, the bowl in a drawer under the
+#    counter. Setting the table first takes each one out and puts it on the counter, then carries
+#    the three to the island. (On the counter, the lab puts the milk at (1.4, 0.2) and the bowl at
+#    (1.4, 0.0), above the sink basin, y -0.61..0.25; here they stand left of the sink.)
+#  - The robot starts outside the kitchen, behind the east wall, drives around to the entrance and
+#    in through it. The lab's entrance (1.49 m) is narrower than the PR2 with parked arms (1.44 m
+#    footprint plus link size), so it is widened by shortening the wall east of it (`entrance`).
 #  - Table poses: the long sides of the island have chairs, so the robot sets the table from the
 #    island's south end. The objects stand 26 cm from that end (at 6 cm a slightly tilted cereal
 #    box fell off, tested) and at least 7 cm apart.
+#  - More objects for "set the table for two" (the lab has three): bread, cheese, orange juice, a
+#    second bowl, two plates and two glasses, all simple shapes (models/). They are kept in the
+#    fridge, the drawers, a bread box spot on the counter and the tall cupboard right of the oven.
 
-robot_start: [0.29, -4.5, 1.5708]   # x, y, yaw: outside, facing the entrance
+robot_start: [2.45, 1.52, 0.0]      # x, y, yaw: outside, behind the east wall (next to the oven
+                                    # side). Facing east: the parked arms (1.44 m) lie along the
+                                    # wall, so the robot can drive along it sideways.
 
 entrance:           # the gap in the south wall; kitchen_wall_1 now starts at this x (lab: 0.812)
   wall: kitchen_wall_1
   wall_starts_at_x: 1.25   # gap -0.676 .. 1.25 = 1.93 m
 
-objects:            # model origin when standing on the counter: x, y, z, yaw
-  milk:             [1.40, 0.55, 0.942, 0.0]
-  breakfast_cereal: [1.40, 0.80, 0.956, 0.0]
-  bowl:             [1.40, 0.35, 0.886, 0.0]
+objects:            # where each object starts, put away (model origin: x, y, z, yaw); tested
+  milk:             [1.55, -1.06, 0.613, 0.0]   # fridge, middle shelf
+  breakfast_cereal: [1.50, 1.92, 0.297, 0.0]    # deep drawer under the oven
+  bowl:             [1.50, 0.89, 0.762, 0.0]    # top drawer under the counter, left of the sink
+  bowl_2:           [1.50, 1.10, 0.762, 0.0]    # same drawer, next to the first bowl
+  cheese:           [1.55, -1.22, 0.543, 0.0]   # fridge, same shelf as the milk, to its right
+  orange_juice:     [1.55, -0.90, 0.628, 0.0]   # fridge, same shelf, to the milk's left
+  bread:            [1.45, 1.20, 0.890, 0.0]    # on the counter, left end: the bread box spot
+  plate_1:          [1.37, 1.48, 0.829, 0.0]    # cupboard right of the oven, third shelf (0.82 m)
+  plate_2:          [1.62, 1.48, 0.829, 0.0]    # same shelf, behind the first plate
+  glass_1:          [1.40, 1.48, 1.200, 0.0]    # same cupboard, fourth shelf (1.15 m)
+  glass_2:          [1.59, 1.48, 1.200, 0.0]
 
-table_poses:        # setting the table: where each object goes on the island (x, y)
+object_models:      # Gazebo model (folder in models/) of each object; also the kind a meal asks
+                    # for (two bowls are both "bowl")
+  milk: milk
+  breakfast_cereal: breakfast_cereal
+  bowl: bowl
+  bowl_2: bowl
+  cheese: cheese
+  orange_juice: orange_juice
+  bread: bread
+  plate_1: plate
+  plate_2: plate
+  glass_1: glass
+  glass_2: glass
+
+kind_names:         # how the robot names a kind of object (object_models) when it talks about the
+                    # meal: one of it, and, for the kinds that come in twos, both
+  milk:             {one: the milk}
+  breakfast_cereal: {one: the cereal}
+  bowl:             {one: a bowl, many: two bowls}
+  cheese:           {one: the cheese}
+  orange_juice:     {one: the orange juice}
+  bread:            {one: the bread}
+  plate:            {one: a plate, many: two plates}
+  glass:            {one: a glass, many: two glasses}
+
+display_names:      # how each object is named in the logs
+  milk: the milk
+  breakfast_cereal: the cereal
+  bowl: the bowl
+  bowl_2: the second bowl
+  cheese: the cheese
+  orange_juice: the orange juice
+  bread: the bread
+  plate_1: the first plate
+  plate_2: the second plate
+  glass_1: the first glass
+  glass_2: the second glass
+
+storage:            # where the robot stands (a standing pose below) to take each object out or
+                    # put it back. It cannot open doors or drawers: it stands there for
+                    # `storage_time` seconds, the time to open, take out and close, and the object
+                    # then appears in its hand (or, putting away, disappears from it).
+  milk:             {place: fridge, name: the fridge}
+  breakfast_cereal: {place: oven, name: the drawer under the oven}
+  bowl:             {place: counter, name: the drawer under the counter}
+  bowl_2:           {place: counter, name: the drawer under the counter}
+  cheese:           {place: fridge, name: the fridge}
+  orange_juice:     {place: fridge, name: the fridge}
+  bread:            {place: bread_box, name: the bread box on the counter}
+  plate_1:          {place: cabinet, name: the cupboard right of the oven}
+  plate_2:          {place: cabinet, name: the cupboard right of the oven}
+  glass_1:          {place: cabinet, name: the cupboard right of the oven}
+  glass_2:          {place: cabinet, name: the cupboard right of the oven}
+storage_time: 10.0
+
+counter_spots:      # where each object is put on the counter before it goes to the island (x, y)
+  milk:             [1.40, 0.55]
+  breakfast_cereal: [1.40, 0.80]
+  bowl:             [1.40, 0.35]
+  set_aside:        [1.33, 0.95]   # for an item the robot must not serve (expired): 0.75 m from the
+                                   # counter standing pose, clear of the other spots and the bread box
+
+table_poses:        # setting the table (the lab's three objects): where each goes on the island (x, y)
   milk:             [-0.85, 0.75]
   breakfast_cereal: [-1.27, 0.75]
   bowl:             [-1.06, 0.75]
 
+table_layout:       # setting the table for two: spots on the island (x, y). The two people sit on
+                    # the chairs nearest the island's south end, one on each long side (chair_east_1,
+                    # chair_west_1); each gets a main spot (plate or bowl) and a side spot (glass, at
+                    # the island's edge). Shared items go to the middle spots, in the order the meal
+                    # lists them (the first is the roomiest). Reach check: the robot sets everything
+                    # from the `island` standing pose; its reach is 0.85 m from the robot centre and
+                    # it stops up to 7 cm from the pose (tested), so every spot is at most 0.75 m
+                    # from (-1.06, 0.04). Farthest: the side spots, 0.75 m. No second pose is needed.
+  seat_a:           # east side, in front of chair_east_1
+    main: [-0.845, 0.70]     # 0.69 m from the standing pose
+    side: [-0.72, 0.70]      # 0.74 m; 2 cm from the island's edge (glass radius 3.25 cm)
+  seat_b:           # west side, in front of chair_west_1
+    main: [-1.285, 0.70]     # 0.70 m
+    side: [-1.41, 0.70]      # 0.75 m
+  middle:
+    - [-1.06, 0.76]          # 0.72 m; room for the widest item (bread 14 cm, cereal 15 cm)
+    - [-0.99, 0.60]          # 0.56 m
+    - [-1.13, 0.60]          # 0.56 m
+
+meals:              # what "set the table for two" puts on the island. count: how many; per_person:
+                    # one per seat (true) or shared, in the middle (false). `requires`: an optional
+                    # item only makes sense with another one (glasses only with the juice).
+                    # `min_battery`: the level (percent) the robot needs before it starts on the
+                    # meal (rule D2): what a whole run uses (drive in, inspection, every item from
+                    # storage to the island) plus 20 %.
+  breakfast_1:
+    name: cereal with milk
+    min_battery: 41   # measured (set_for_two, V0, 4 items): 100 -> 66 %, + 20 %
+    main:
+      - {object: milk, count: 1, per_person: false}
+      - {object: breakfast_cereal, count: 1, per_person: false}
+      - {object: bowl, count: 2, per_person: true}
+    optional: []
+  breakfast_2:
+    name: bread and cheese
+    min_battery: 60   # measured with all 7 items: 100 -> 50 % (51.4 m, 14 handlings), + 20 %
+    main:
+      - {object: bread, count: 1, per_person: false}
+      - {object: cheese, count: 1, per_person: false}
+      - {object: plate, count: 2, per_person: true}
+    optional:
+      - {object: orange_juice, count: 1, per_person: false}
+      - {object: glass, count: 2, per_person: true, requires: orange_juice}
+
+questions:          # what the robot can ask the people (service /kitchen/ask, kitchen_interaction.py):
+                    # the question id, what it is about and the answers it takes (`options`; a
+                    # request with no options gets these). The robot words the question itself.
+                    # No answer within the request's timeout_s counts as silence.
+  Q1: {about: 'which breakfast to make (breakfast_1 or breakfast_2)', options: ['1', '2']}
+  Q2: {about: 'an item of the chosen breakfast is missing: switch to the other breakfast?',
+       options: ['yes', 'no']}
+  Q3: {about: 'an item is missing: carry on without it?', options: ['yes', 'no']}
+  Q4: {about: 'an item has expired: set the rest of the table without it, or stop?',
+       options: ['set', 'stop']}
+  Q5: {about: 'the battery is low: the people set the rest themselves, or the robot charges first?',
+       options: ['yourselves', 'charge']}
+
+facts:             # what the robot knows at the start (dates as text, YYYY-MM-DD)
+  today: '2026-12-14'
+  expiry:           # best-before dates of the perishables; all in the future by default. take_out
+                    # reports an item as expired when its date is before `today`.
+    milk: '2026-12-20'
+    cheese: '2027-01-15'
+    orange_juice: '2026-12-28'
+  battery: 100      # percent at the start
+
+battery:            # the simulated battery (kitchen_skills.py; start level: facts: battery). It drains
+                    # per metre driven (odometry) and per object handled (take_out, put_away, pick,
+                    # place). Rates chosen so that setting the table for two with breakfast_2 and its
+                    # optional items (drive in, inspection tour, 7 items from storage to the island)
+                    # uses about half a battery (tested: 100 -> 50 %, 51.4 m driven, 14 handlings).
+  per_metre: 0.7    # percent per metre driven
+  per_handling: 1.0 # percent per object taken out, put away, picked up or set down
+  low: 20           # below this level the `battery` skill reports the battery as low
+  charge_time: 0.3  # s per percent charged at the charger (empty to full: 30 s)
+                    # With an empty battery (0 %) the robot can only charge: skills that drive or
+                    # handle objects fail with reason battery_empty.
+
+inspect_time: 3.0   # s the robot stands at a place to look into it (inspect, and take_out of an
+                    # item that is not there)
+
+variants:           # one is chosen with the launch argument variant:=V0..V8 (default V0). `absent`:
+                    # objects that are not spawned. `facts`: values that replace the ones above.
+                    # `flags`: situations the skills server brings about during the run (the
+                    # launch only stores them):
+                    #   remove_after_inspection: <object>  removed from Gazebo when the robot moves
+                    #     on (drives or handles something) after inspecting the object's storage
+                    #     place; at the latest when it is to be taken out. take_out then fails
+                    #     with reason item_gone.
+                    #   drop_while_carrying: <object>  slips out of the hand halfway through the
+                    #     drive that carries it to the island (the hand's joint is released);
+                    #     that navigate fails with reason dropped. Once per run. It lands beside
+                    #     the robot on the hand's side, at the free floor spot nearest below the
+                    #     hand that is off every route of the robot's base (8 cm margin), so the
+                    #     robot does not drive over it when the run goes on.
+  V0: {description: everything there}
+  V1: {description: no orange juice, absent: [orange_juice]}
+  V2: {description: no milk, absent: [milk]}
+  V3: {description: no milk; the person does not answer the robot's question, absent: [milk]}
+  V4: {description: no milk and no bread, absent: [milk, bread]}
+  V5: {description: no milk and the cheese has expired, absent: [milk],
+       facts: {expiry: {cheese: '2026-12-10'}}}
+  V6: {description: "battery at 20 percent (below both meals' min_battery; about 13 percent left after the
+       drive in, enough to reach the charger)", facts: {battery: 20}}
+  V7: {description: the cereal is there at the check but is removed after the inspection tour,
+       flags: {remove_after_inspection: breakfast_cereal}}
+  V8: {description: the robot drops the milk while carrying it, flags: {drop_while_carrying: milk}}
+
 surfaces:           # top heights
   counter: 0.852
   island: 0.851
+  sink: 0.668        # bottom of the sink basin (tested: a bowl rests there at y -0.35)
+
+sink_spot: [1.50, -0.38]   # cleaning the table: the bowl goes into the sink basin (x, y)
+
+arm: l              # the hand that takes and carries objects: the lab's plan uses the left arm
+                    # (Arms.LEFT in every TransportAction of transport_demo.py)
 
 standing_poses:     # where the PR2 stands to work at a surface (x, y, yaw)
-  counter: [0.70, 0.55, 0.0]
-  island:  [-1.06, 0.04, 1.5708]   # at the island's south end, facing it
+  counter:   [0.70, 0.55, 0.0]
+  fridge:    [0.70, -1.04, 0.0]      # in front of the fridge, facing it
+  sink:      [0.80, -0.35, 0.0]      # in front of the sink, facing it (8 cm from the counter)
+  oven:      [0.70, 1.92, 0.0]       # in front of the oven, facing it
+  bread_box: [0.70, 1.20, 0.0]       # in front of the bread box spot at the counter's left end
+  cabinet:   [0.70, 1.48, 0.0]       # in front of the tall cupboard right of the oven (between the
+                                     # counter and the oven), facing it
+  island:    [-1.06, 0.04, 1.5708]   # at the island's south end, facing it
+  charger:   [-0.14, -1.15, 0.0]     # at the charging station: free floor at the aisle's south
+                                     # end, back to the wall west of the entrance (kitchen_wall_6,
+                                     # face x -0.68; 20 cm behind the base), facing east like the
+                                     # counter poses, so it drives there from the fridge (0.9 m)
+                                     # without turning. Clear of the fridge pose's footprint.
 
-turn_point: [0.255, 0.30]  # aisle centre: where the PR2 with parked arms can turn (0.81 m circle)
+turn_point: [0.255, -0.15]  # aisle centre: where the PR2 with parked arms can turn (0.81 m circle).
+                            # Moved 45 cm south of the aisle's middle so the circle clears
+                            # chair_east_1 at the island's south end (0.89 m to its nearest corner).
+kitchen_area: {x: [-3.8, 1.8], y: [-1.9, 3.0]}   # inside the walls; from outside, the robot
+                                                 # always drives in via the turn point
 torso_height: 0.30         # the lab's "high" torso position, kept while working
 
 # Static furniture and people spawned with the kitchen: model (folder in models/), x, y, yaw
 # (a chair faces +x at yaw 0, so the east chairs face west towards the island).
 # `in_map: true` puts the model's footprint (size x, y) into the navigation map; the others are
 # found by the robot's laser while it drives.
+# The first pair of chairs stands at the island's south end, where the table is set for two: the
+# robot can only reach the island from that end (its 0.85 m reach from the standing pose covers
+# y 0.55..0.80 of the island), and the chairs must stay out of its turning circle at the turn point.
 furniture:
-  chair_east_1:   {model: chair, pose: [-0.415, 1.311, 3.1416],    size: [0.45, 0.45], in_map: true}
+  chair_east_1:   {model: chair, pose: [-0.415, 0.85, 3.1416],    size: [0.45, 0.45], in_map: true}
   chair_east_2:   {model: chair, pose: [-0.415, 2.127, 3.1416],    size: [0.45, 0.45], in_map: true}
-  chair_west_1:   {model: chair, pose: [-1.717, 1.311, 0.0],    size: [0.45, 0.45], in_map: true}
+  chair_west_1:   {model: chair, pose: [-1.717, 0.85, 0.0],    size: [0.45, 0.45], in_map: true}
   chair_west_2:   {model: chair, pose: [-1.717, 2.127, 0.0],    size: [0.45, 0.45], in_map: true}
   boxes:          {model: cardboard_boxes, pose: [1.6, -2.26, 0.0], size: [0.6, 0.4], in_map: false}
   person:         {model: standing_person, pose: [-2.45, 1.6, 1.5708], size: [0.5, 0.35], in_map: false}
+  # the charging station (standing pose `charger`): visual only, on the wall face
+  charging_station: {model: charging_station, pose: [-0.68, -1.15, 0.0], size: [0.04, 0.30], in_map: false}

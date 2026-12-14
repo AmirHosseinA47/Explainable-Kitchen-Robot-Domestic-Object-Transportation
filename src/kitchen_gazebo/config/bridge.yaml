@@ -217,6 +217,150 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/l_gripper/attach/bowl_2"
+  gz_topic_name: "/pr2/l_gripper/attach/bowl_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/bowl_2"
+  gz_topic_name: "/pr2/l_gripper/detach/bowl_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/bowl_2"
+  gz_topic_name: "/pr2/l_gripper/state/bowl_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/cheese"
+  gz_topic_name: "/pr2/l_gripper/attach/cheese"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/cheese"
+  gz_topic_name: "/pr2/l_gripper/detach/cheese"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/cheese"
+  gz_topic_name: "/pr2/l_gripper/state/cheese"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/orange_juice"
+  gz_topic_name: "/pr2/l_gripper/attach/orange_juice"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/orange_juice"
+  gz_topic_name: "/pr2/l_gripper/detach/orange_juice"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/orange_juice"
+  gz_topic_name: "/pr2/l_gripper/state/orange_juice"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/bread"
+  gz_topic_name: "/pr2/l_gripper/attach/bread"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/bread"
+  gz_topic_name: "/pr2/l_gripper/detach/bread"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/bread"
+  gz_topic_name: "/pr2/l_gripper/state/bread"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/plate_1"
+  gz_topic_name: "/pr2/l_gripper/attach/plate_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/plate_1"
+  gz_topic_name: "/pr2/l_gripper/detach/plate_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/plate_1"
+  gz_topic_name: "/pr2/l_gripper/state/plate_1"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/plate_2"
+  gz_topic_name: "/pr2/l_gripper/attach/plate_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/plate_2"
+  gz_topic_name: "/pr2/l_gripper/detach/plate_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/plate_2"
+  gz_topic_name: "/pr2/l_gripper/state/plate_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/glass_1"
+  gz_topic_name: "/pr2/l_gripper/attach/glass_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/glass_1"
+  gz_topic_name: "/pr2/l_gripper/detach/glass_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/glass_1"
+  gz_topic_name: "/pr2/l_gripper/state/glass_1"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/glass_2"
+  gz_topic_name: "/pr2/l_gripper/attach/glass_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/glass_2"
+  gz_topic_name: "/pr2/l_gripper/detach/glass_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/glass_2"
+  gz_topic_name: "/pr2/l_gripper/state/glass_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/pr2/r_gripper/attach/milk"
   gz_topic_name: "/pr2/r_gripper/attach/milk"
   ros_type_name: "std_msgs/msg/Empty"
@@ -271,6 +415,150 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/r_gripper/attach/bowl_2"
+  gz_topic_name: "/pr2/r_gripper/attach/bowl_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/bowl_2"
+  gz_topic_name: "/pr2/r_gripper/detach/bowl_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/bowl_2"
+  gz_topic_name: "/pr2/r_gripper/state/bowl_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/cheese"
+  gz_topic_name: "/pr2/r_gripper/attach/cheese"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/cheese"
+  gz_topic_name: "/pr2/r_gripper/detach/cheese"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/cheese"
+  gz_topic_name: "/pr2/r_gripper/state/cheese"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/orange_juice"
+  gz_topic_name: "/pr2/r_gripper/attach/orange_juice"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/orange_juice"
+  gz_topic_name: "/pr2/r_gripper/detach/orange_juice"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/orange_juice"
+  gz_topic_name: "/pr2/r_gripper/state/orange_juice"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/bread"
+  gz_topic_name: "/pr2/r_gripper/attach/bread"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/bread"
+  gz_topic_name: "/pr2/r_gripper/detach/bread"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/bread"
+  gz_topic_name: "/pr2/r_gripper/state/bread"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/plate_1"
+  gz_topic_name: "/pr2/r_gripper/attach/plate_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/plate_1"
+  gz_topic_name: "/pr2/r_gripper/detach/plate_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/plate_1"
+  gz_topic_name: "/pr2/r_gripper/state/plate_1"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/plate_2"
+  gz_topic_name: "/pr2/r_gripper/attach/plate_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/plate_2"
+  gz_topic_name: "/pr2/r_gripper/detach/plate_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/plate_2"
+  gz_topic_name: "/pr2/r_gripper/state/plate_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/glass_1"
+  gz_topic_name: "/pr2/r_gripper/attach/glass_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/glass_1"
+  gz_topic_name: "/pr2/r_gripper/detach/glass_1"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/glass_1"
+  gz_topic_name: "/pr2/r_gripper/state/glass_1"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/glass_2"
+  gz_topic_name: "/pr2/r_gripper/attach/glass_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/glass_2"
+  gz_topic_name: "/pr2/r_gripper/detach/glass_2"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/glass_2"
+  gz_topic_name: "/pr2/r_gripper/state/glass_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 
 # Ground-truth object poses (to check results; perception uses the head camera).
 
@@ -288,6 +576,54 @@
 
 - ros_topic_name: "/objects/bowl/pose"
   gz_topic_name: "/model/bowl/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/bowl_2/pose"
+  gz_topic_name: "/model/bowl_2/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/cheese/pose"
+  gz_topic_name: "/model/cheese/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/orange_juice/pose"
+  gz_topic_name: "/model/orange_juice/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/bread/pose"
+  gz_topic_name: "/model/bread/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/plate_1/pose"
+  gz_topic_name: "/model/plate_1/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/plate_2/pose"
+  gz_topic_name: "/model/plate_2/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/glass_1/pose"
+  gz_topic_name: "/model/glass_1/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/glass_2/pose"
+  gz_topic_name: "/model/glass_2/pose"
   ros_type_name: "tf2_msgs/msg/TFMessage"
   gz_type_name: "gz.msgs.Pose_V"
   direction: GZ_TO_ROS

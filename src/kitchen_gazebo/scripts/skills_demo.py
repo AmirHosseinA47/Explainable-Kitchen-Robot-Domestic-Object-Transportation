@@ -4,7 +4,8 @@
     ros2 run kitchen_gazebo skills_demo.py --scenario set     # counter -> island
     ros2 run kitchen_gazebo skills_demo.py --scenario clean   # island -> counter
 
-Used to test the skills; the behaviour tree (kitchen_transport_bt) runs the same steps with
+Used to test the skills; it expects the objects on the counter (set) or the island (clean), not
+put away (the behaviour tree also takes them out of the fridge and drawers). The behaviour tree (kitchen_transport_bt) runs the same steps with
 retries, recovery and its explanation log. Every call and its message is printed and saved to
 ~/kitchen_skill_runs/<scenario>_<time>.jsonl.
 """
@@ -52,13 +53,13 @@ def main():
 
     if args.scenario == 'set':
         source, target = 'counter', 'island'
-        sources = {o: scene['objects'][o][:3] for o in ORDER}
+        sources = {o: scene['counter_spots'][o] + [scene['surfaces']['counter'] + 0.08] for o in ORDER}
         goals = {o: scene['table_poses'][o] for o in ORDER}
         order = ORDER
     else:
         source, target = 'island', 'counter'
         sources = {o: scene['table_poses'][o] + [scene['surfaces']['island'] + 0.08] for o in ORDER}
-        goals = {o: scene['objects'][o][:2] for o in ORDER}
+        goals = {o: scene['counter_spots'][o] for o in ORDER}
         order = list(reversed(ORDER))
 
     call('move_torso', height=scene['torso_height'])

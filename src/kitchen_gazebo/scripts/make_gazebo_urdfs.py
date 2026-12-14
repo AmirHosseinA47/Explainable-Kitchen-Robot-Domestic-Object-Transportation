@@ -66,7 +66,10 @@ FORCE_CONTROLLED_JOINTS = {'torso_lift_joint': {'p': 50000, 'i': 5000, 'max_forc
 # request (gz DetachableJoint); at the goal it moves from the hand onto the surface (kitchen_skills.py).
 # The palm is merged into the wrist-roll link when the URDF becomes SDF (fixed joint), so the joint's
 # parent is the wrist-roll link.
-CARRIED_OBJECTS = ('milk', 'breakfast_cereal', 'bowl')
+# Every object of config/scene.yaml, by its model instance name (a variant may leave some out;
+# a joint whose object is missing simply never attaches).
+CARRIED_OBJECTS = ('milk', 'breakfast_cereal', 'bowl', 'bowl_2', 'cheese', 'orange_juice', 'bread',
+                   'plate_1', 'plate_2', 'glass_1', 'glass_2')
 
 JOINT_ONLY_TAGS = ('limit', 'mimic', 'dynamics', 'safety_controller', 'calibration', 'axis')
 

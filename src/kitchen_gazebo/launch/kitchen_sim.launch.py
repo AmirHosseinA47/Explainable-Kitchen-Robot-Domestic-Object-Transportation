@@ -2,6 +2,7 @@
 
     ros2 launch kitchen_gazebo kitchen_sim.launch.py            # Gazebo window + RViz
     ros2 launch kitchen_gazebo kitchen_sim.launch.py gui:=false  # headless Gazebo
+    ros2 launch kitchen_gazebo kitchen_sim.launch.py variant:=V4 # a scene variant (config/scene.yaml)
 """
 import os
 
@@ -9,11 +10,28 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument,
-                            IncludeLaunchDescription, TimerAction)
+                            IncludeLaunchDescription, OpaqueFunction, TimerAction)
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+
+def spawn_objects(context, share, scene):
+    """The objects at their storage places (config/scene.yaml), except those the chosen variant
+    leaves out (`variants: <name>: absent`). Two bowls, plates and glasses share one model folder
+    (`object_models`)."""
+    variant = LaunchConfiguration('variant').perform(context)
+    if variant not in scene['variants']:
+        raise RuntimeError(f'unknown variant "{variant}" (known: {", ".join(scene["variants"])})')
+    absent = scene['variants'][variant].get('absent', [])
+    models = scene.get('object_models', {})
+    return [
+        Node(package='ros_gz_sim', executable='create', output='screen',
+             arguments=['-world', 'kitchen', '-name', name,
+                        '-file', os.path.join(share, 'models', models.get(name, name), 'model.sdf'),
+                        '-x', str(x), '-y', str(y), '-z', str(z), '-Y', str(yaw)])
+        for name, (x, y, z, yaw) in scene['objects'].items() if name not in absent]
 
 
 def generate_launch_description():
@@ -42,15 +60,10 @@ def generate_launch_description():
                       for p in ('pr2_description', 'iai_kitchen')]
     resource_paths.append(os.path.join(share, 'models'))   # model://milk etc.
 
-    # The objects stand on the counter (config/scene.yaml). They are spawned after the PR2 has
-    # parked its arms: Harmonic welds each object to both hands when it appears, and
-    # kitchen_skills.py lets go of them right away.
-    spawn_objects = [
-        Node(package='ros_gz_sim', executable='create', output='screen',
-             arguments=['-world', 'kitchen', '-name', name,
-                        '-file', os.path.join(share, 'models', name, 'model.sdf'),
-                        '-x', str(x), '-y', str(y), '-z', str(z), '-Y', str(yaw)])
-        for name, (x, y, z, yaw) in scene['objects'].items()]
+    # The objects start put away (config/scene.yaml). They are spawned after the PR2 has parked
+    # its arms: Harmonic welds each object to both hands when it appears, and kitchen_skills.py
+    # lets go of them right away. Which ones appear depends on the variant (spawn_objects above).
+    spawn_scene_objects = OpaqueFunction(function=spawn_objects, args=[share, scene])
 
     # Chairs, the boxes in front of the entrance and the standing person (config/scene.yaml).
     spawn_furniture = [
@@ -102,6 +115,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
+        DeclareLaunchArgument('variant', default_value='V0',
+                              description='Scene variant V0..V8 (config/scene.yaml, `variants`)'),
         *[DeclareLaunchArgument(k, default_value=v, description=f'PR2 start {k}')
           for k, v in robot_start.items()],
         *[AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', p) for p in resource_paths],
@@ -114,5 +129,5 @@ def generate_launch_description():
         TimerAction(period=3.0, actions=[spawn_kitchen, *spawn_furniture]),
         TimerAction(period=8.0, actions=[spawn_pr2]),
         TimerAction(period=10.0, actions=[rviz_node]),
-        TimerAction(period=16.0, actions=spawn_objects),
+        TimerAction(period=16.0, actions=[spawn_scene_objects]),
     ])

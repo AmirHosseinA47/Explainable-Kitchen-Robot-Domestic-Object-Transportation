@@ -1990,6 +1990,86 @@
       <suppress_child_warning>true</suppress_child_warning>
     </plugin>
     <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>bowl_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/bowl_2</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/bowl_2</detach_topic>
+      <output_topic>/pr2/l_gripper/state/bowl_2</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>cheese</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/cheese</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/cheese</detach_topic>
+      <output_topic>/pr2/l_gripper/state/cheese</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>orange_juice</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/orange_juice</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/orange_juice</detach_topic>
+      <output_topic>/pr2/l_gripper/state/orange_juice</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>bread</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/bread</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/bread</detach_topic>
+      <output_topic>/pr2/l_gripper/state/bread</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>plate_1</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/plate_1</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/plate_1</detach_topic>
+      <output_topic>/pr2/l_gripper/state/plate_1</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>plate_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/plate_2</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/plate_2</detach_topic>
+      <output_topic>/pr2/l_gripper/state/plate_2</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>glass_1</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/glass_1</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/glass_1</detach_topic>
+      <output_topic>/pr2/l_gripper/state/glass_1</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l_wrist_roll_link</parent_link>
+      <child_model>glass_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/l_gripper/attach/glass_2</attach_topic>
+      <detach_topic>/pr2/l_gripper/detach/glass_2</detach_topic>
+      <output_topic>/pr2/l_gripper/state/glass_2</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
       <parent_link>r_wrist_roll_link</parent_link>
       <child_model>milk</child_model>
       <child_link>link</child_link>
@@ -2016,6 +2096,86 @@
       <attach_topic>/pr2/r_gripper/attach/bowl</attach_topic>
       <detach_topic>/pr2/r_gripper/detach/bowl</detach_topic>
       <output_topic>/pr2/r_gripper/state/bowl</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>bowl_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/bowl_2</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/bowl_2</detach_topic>
+      <output_topic>/pr2/r_gripper/state/bowl_2</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>cheese</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/cheese</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/cheese</detach_topic>
+      <output_topic>/pr2/r_gripper/state/cheese</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>orange_juice</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/orange_juice</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/orange_juice</detach_topic>
+      <output_topic>/pr2/r_gripper/state/orange_juice</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>bread</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/bread</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/bread</detach_topic>
+      <output_topic>/pr2/r_gripper/state/bread</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>plate_1</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/plate_1</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/plate_1</detach_topic>
+      <output_topic>/pr2/r_gripper/state/plate_1</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>plate_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/plate_2</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/plate_2</detach_topic>
+      <output_topic>/pr2/r_gripper/state/plate_2</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>glass_1</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/glass_1</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/glass_1</detach_topic>
+      <output_topic>/pr2/r_gripper/state/glass_1</output_topic>
+      <initial_attach>false</initial_attach>
+      <suppress_child_warning>true</suppress_child_warning>
+    </plugin>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>r_wrist_roll_link</parent_link>
+      <child_model>glass_2</child_model>
+      <child_link>link</child_link>
+      <attach_topic>/pr2/r_gripper/attach/glass_2</attach_topic>
+      <detach_topic>/pr2/r_gripper/detach/glass_2</detach_topic>
+      <output_topic>/pr2/r_gripper/state/glass_2</output_topic>
       <initial_attach>false</initial_attach>
       <suppress_child_warning>true</suppress_child_warning>
     </plugin>

@@ -3,7 +3,7 @@
 <package format="3">
   <name>kitchen_interfaces</name>
   <version>0.1.0</version>
-  <description>Service between the kitchen behaviour tree and the robot skills (kitchen_skills.py).</description>
+  <description>Services of the kitchen scenario: Skill (behaviour tree -> robot skills, kitchen_skills.py) and Ask (robot -> people, kitchen_interaction.py).</description>
   <maintainer email="amirhossein.ahrari@uni-oldenburg.de">Amirhossein Ahrari</maintainer>
   <license>TODO</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

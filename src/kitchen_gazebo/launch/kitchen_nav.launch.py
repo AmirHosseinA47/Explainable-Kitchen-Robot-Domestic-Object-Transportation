@@ -2,6 +2,7 @@
 
     ros2 launch kitchen_gazebo kitchen_nav.launch.py             # Gazebo window + RViz
     ros2 launch kitchen_gazebo kitchen_nav.launch.py gui:=false   # headless Gazebo, RViz only
+    ros2 launch kitchen_gazebo kitchen_nav.launch.py variant:=V4  # a scene variant (config/scene.yaml)
 
 In RViz, "2D Goal Pose" sends the PR2 to a clicked pose.
 """
@@ -9,11 +10,11 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetParametersFromFile
 
 
 def generate_launch_description():
@@ -23,9 +24,12 @@ def generate_launch_description():
     params = os.path.join(share, 'config', 'nav2_params.yaml')
     kitchen_map = os.path.join(share, 'maps', 'kitchen.yaml')
 
-    simulation = IncludeLaunchDescription(
+    # Scoped: without the group, the include's rviz:=false (the simulation's own RViz) also switched
+    # off the navigation RViz below, because launch arguments of an include are global.
+    simulation = GroupAction(scoped=True, actions=[IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(share, 'launch', 'kitchen_sim.launch.py')),
-        launch_arguments={'gui': LaunchConfiguration('gui'), 'rviz': 'false'}.items())
+        launch_arguments={'gui': LaunchConfiguration('gui'), 'rviz': 'false',
+                          'variant': LaunchConfiguration('variant')}.items())])
 
     # The simulator's odometry is exact, so the map and odom frames coincide (no localization).
     map_to_world = Node(
@@ -38,11 +42,16 @@ def generate_launch_description():
     map_lifecycle = Node(
         package='nav2_lifecycle_manager', executable='lifecycle_manager',
         name='lifecycle_manager_map', output='screen',
-        parameters=[{'autostart': True, 'node_names': ['map_server'], 'use_sim_time': True}])
-    navigation = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(nav2_launch),
-        launch_arguments={'params_file': params, 'use_sim_time': 'true',
-                          'autostart': 'true'}.items())
+        parameters=[params, {'autostart': True, 'node_names': ['map_server'], 'use_sim_time': True}])
+    # nav2_bringup gives its lifecycle manager only autostart and node_names; applying the parameter
+    # file to every node of the include also gives it its section (bond_timeout). The other Nav2
+    # nodes get the same file from nav2_bringup anyway.
+    navigation = GroupAction(scoped=True, actions=[
+        SetParametersFromFile(params),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(nav2_launch),
+            launch_arguments={'params_file': params, 'use_sim_time': 'true',
+                              'autostart': 'true'}.items())])
     rviz = Node(
         package='rviz2', executable='rviz2', output='screen',
         condition=IfCondition(LaunchConfiguration('rviz')),
@@ -52,6 +61,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
+        DeclareLaunchArgument('variant', default_value='V0',
+                              description='Scene variant V0..V8 (config/scene.yaml, `variants`)'),
         simulation,
         map_to_world,
         map_server,

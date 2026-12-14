@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Kitchen transport scenario in Gazebo: set the table (counter -> island) and clean it
-  (island -> counter). Same structure as the lab's plan (sunava/pycram transport_demo.py):
+  Kitchen transport scenario in Gazebo. Set the table: the robot comes in from outside, takes the
+  milk out of the fridge, the cereal out of the drawer under the oven and the bowl out of the
+  drawer under the counter, puts each on the counter, then carries the three to the island.
+  Clean the table: the bowl goes from the island into the sink; the milk and cereal go straight back
+  to the fridge and the drawer. Set the table for two (SetTableForTwo, further below): the people
+  choose a breakfast, and the robot checks its battery and the storage places, asks when something
+  is missing or has expired, and brings every item straight from its storage to the island.
+  The transport part has the same structure as the lab's plan (sunava/pycram transport_demo.py):
   prepare the robot, then for each object: go to it, find it, take it, carry it, set it down.
+  Taking out and putting away: the robot stands in front of the fridge or drawer for 10 s (it
+  cannot open doors here) and the object appears in, or disappears from, its hand.
   The robot does not grasp and its arms stay parked: a few seconds after the object was seen,
   PickObject moves it into the hand on its side, and PlaceObject moves it from the hand onto
   the goal (see kitchen_skills.py).
@@ -16,6 +24,11 @@
   <BehaviorTree ID="SetTable">
     <Sequence name="set_the_table">
       <SubTree ID="PrepareRobot" name="prepare_robot"/>
+      <NavigateTo name="enter_kitchen_face_counter" place="counter"/>
+      <SubTree ID="FetchToCounter" name="fetch_milk" object="milk" storage="fridge" counter_spot="1.40;0.55"/>
+      <SubTree ID="FetchToCounter" name="fetch_cereal" object="breakfast_cereal" storage="oven"
+               counter_spot="1.40;0.80"/>
+      <SubTree ID="FetchToCounter" name="fetch_bowl" object="bowl" storage="counter" counter_spot="1.40;0.35"/>
       <SubTree ID="TransportObject" name="transport_milk" object="milk"
                source="counter" look_target="1.40;0.55;0.95" target="island" goal="-0.85;0.75"/>
       <SubTree ID="TransportObject" name="transport_cereal" object="breakfast_cereal"
@@ -26,17 +39,219 @@
     </Sequence>
   </BehaviorTree>
 
-  <!-- The reverse, in reverse order. -->
+  <!-- Clearing: the used bowl goes into the sink; the milk and cereal go back to where they are kept. -->
   <BehaviorTree ID="CleanTable">
     <Sequence name="clean_the_table">
       <SubTree ID="PrepareRobot" name="prepare_robot"/>
-      <SubTree ID="TransportObject" name="transport_bowl" object="bowl"
-               source="island" look_target="-1.06;0.75;0.89" target="counter" goal="1.40;0.35"/>
-      <SubTree ID="TransportObject" name="transport_cereal" object="breakfast_cereal"
-               source="island" look_target="-1.27;0.75;0.96" target="counter" goal="1.40;0.80"/>
-      <SubTree ID="TransportObject" name="transport_milk" object="milk"
-               source="island" look_target="-0.85;0.75;0.95" target="counter" goal="1.40;0.55"/>
+      <SubTree ID="TransportObject" name="bowl_to_sink" object="bowl"
+               source="island" look_target="-1.06;0.75;0.89" target="sink" goal="1.50;-0.38"/>
+      <SubTree ID="PutBack" name="put_back_cereal" object="breakfast_cereal" look_target="-1.27;0.75;0.96"
+               storage="oven" storage_xy="1.50;1.92"/>
+      <SubTree ID="PutBack" name="put_back_milk" object="milk" look_target="-0.85;0.75;0.95"
+               storage="fridge" storage_xy="1.55;-1.06"/>
       <ParkArms name="park_arms_at_end"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!--
+    Set the table for two (rules in brackets).
+    1. Drive in to the counter.  2. Ask which breakfast (Q1) and choose it.
+    3. Battery (D2): below the meal's min_battery (scene.yaml) the robot asks Q5: "yourselves" ends
+       the run, "charge" charges first.
+    4. Inspect every storage place the meal needs, then ask the knowledge for the meal's status. An
+       item's date is checked only when it is taken out (D1), so until then an item that is there
+       counts as available.
+    5. A main item is missing: inspect the other meal's places. If that meal cannot be made either,
+       the run ends (R6). Otherwise the robot offers it with Q2 (R2): yes - it switches (R3),
+       no - the run ends (R4), no answer twice - the run ends (R5).
+    6. A missing optional item is left out, with the items that go with it (R1).
+    7. Every item goes from its storage place straight to its spot on the island: per-person items
+       to seat_a and seat_b (bowl or plate on main, glass on side), shared items to the middle spots
+       in the order the meal lists them (scene.yaml table_layout). An expired item is put aside on
+       the counter (set_aside) and the robot asks Q4: set - on without it, stop - the run ends (D1).
+       An item that is gone (take_out: item_gone, R7a) or falls out of the hand on the way
+       (navigate: dropped, R7b) leads to Q3: yes - on without it, no - the run ends.
+    A question nobody answers ends the run (Q2 is asked twice first, R5). EndRun records the rule.
+    The tree says nothing to the people besides its questions, and a question holds only the
+    question and its options: the reasons (rules R1-R7, D1, D2) are explanation events of
+    kitchen_monitor.py (/kitchen/events), which the runner waits for before each question.
+    The subtrees share this tree's blackboard (_autoremap): meal, other_meal, answer, serve, ...
+  -->
+  <BehaviorTree ID="SetTableForTwo">
+    <Sequence name="set_the_table_for_two">
+      <Script name="start_values" code="meal := ''; other_meal := ''; answer := ''; seen_fridge := false; seen_oven := false; seen_counter := false; seen_bread_box := false; seen_cabinet := false"/>
+      <SubTree ID="PrepareRobot" name="prepare_robot"/>
+      <NavigateTo name="enter_kitchen_face_counter" place="counter"/>
+      <SubTree ID="ChooseBreakfast" name="choose_breakfast" _autoremap="true"/>
+      <SubTree ID="BatteryCheck" name="battery_check" _autoremap="true"/>
+      <SubTree ID="InspectPlaces" name="inspect_storage" for_meal="{meal}" _autoremap="true"/>
+      <SubTree ID="CheckMeal" name="check_meal" _autoremap="true"/>
+      <!-- breakfast_1, cereal with milk: milk and cereal in the middle, a bowl per person -->
+      <SubTree ID="ServeItem" name="serve_milk" _autoremap="true" _skipIf="meal != 'breakfast_1'"
+               object="milk" label="the milk" storage="fridge" spot="middle[0]"/>
+      <SubTree ID="ServeItem" name="serve_cereal" _autoremap="true" _skipIf="meal != 'breakfast_1'"
+               object="breakfast_cereal" label="the cereal" storage="oven" spot="middle[1]"/>
+      <SubTree ID="ServeItem" name="serve_bowl_a" _autoremap="true" _skipIf="meal != 'breakfast_1'"
+               object="bowl" label="the first bowl" storage="counter" spot="seat_a.main"/>
+      <SubTree ID="ServeItem" name="serve_bowl_b" _autoremap="true" _skipIf="meal != 'breakfast_1'"
+               object="bowl_2" label="the second bowl" storage="counter" spot="seat_b.main"/>
+      <!-- breakfast_2, bread and cheese: bread, cheese and (optional) orange juice in the middle,
+           a plate and (optional, with the juice) a glass per person -->
+      <SubTree ID="ServeItem" name="serve_bread" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="bread" label="the bread" storage="bread_box" spot="middle[0]"/>
+      <SubTree ID="ServeItem" name="serve_cheese" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="cheese" label="the cheese" storage="fridge" spot="middle[1]"/>
+      <SubTree ID="ServeItem" name="serve_plate_a" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="plate_1" label="the first plate" storage="cabinet" spot="seat_a.main"/>
+      <SubTree ID="ServeItem" name="serve_plate_b" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="plate_2" label="the second plate" storage="cabinet" spot="seat_b.main"/>
+      <SubTree ID="ServeItem" name="serve_orange_juice" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="orange_juice" label="the orange juice" storage="fridge" spot="middle[2]"/>
+      <SubTree ID="ServeItem" name="serve_glass_a" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="glass_1" label="the first glass" storage="cabinet" spot="seat_a.side"/>
+      <SubTree ID="ServeItem" name="serve_glass_b" _autoremap="true" _skipIf="meal != 'breakfast_2'"
+               object="glass_2" label="the second glass" storage="cabinet" spot="seat_b.side"/>
+      <ParkArms name="park_arms_at_end"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Step 2: which breakfast (Q1). The other one is kept in other_meal for step 5. -->
+  <BehaviorTree ID="ChooseBreakfast">
+    <Sequence name="choose_breakfast">
+      <AskQuestion name="ask_which_breakfast" question_id="Q1" answer="{answer}"
+                   text="Good morning! Which breakfast shall I set for the two of you: 1 (cereal with milk) or 2 (bread and cheese)?"/>
+      <EndRun name="nobody_chose" rule="no answer" text="nobody said which breakfast to make"
+              _skipIf="answer != ''"/>
+      <Script name="breakfast_1_chosen" code="meal := 'breakfast_1'; other_meal := 'breakfast_2'"
+              _skipIf="answer != '1'"/>
+      <Script name="breakfast_2_chosen" code="meal := 'breakfast_2'; other_meal := 'breakfast_1'"
+              _skipIf="answer != '2'"/>
+      <ChooseMeal name="choose_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
+                  meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Step 3, rule D2: is the battery at the chosen meal's min_battery (scene.yaml) or above? -->
+  <BehaviorTree ID="BatteryCheck">
+    <Sequence name="battery_check">
+      <CheckBattery name="read_battery" level="{battery_level}"/>
+      <Sequence name="battery_too_low" _skipIf="battery_level &gt;= min_battery">
+        <AskQuestion name="ask_low_battery" question_id="Q5" answer="{answer}"
+                     text="Could you set it yourselves today, or shall I charge first?"/>
+        <EndRun name="no_answer_on_battery" rule="no answer"
+                text="the battery is too low for ${meal_name} and nobody said whether to charge" _skipIf="answer != ''"/>
+        <EndRun name="people_set_it_themselves" rule="rule D2"
+                text="the battery (${battery_level} %) is too low for ${meal_name} (${min_battery} %); the people set the table themselves"
+                _skipIf="answer != 'yourselves'"/>
+        <Charge name="charge_battery"/>
+      </Sequence>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Step 4: looks into every storage place `for_meal` needs, in the order the meal lists its
+       items. A place already looked into in this run is not inspected again. -->
+  <BehaviorTree ID="InspectPlaces">
+    <Sequence name="inspect_places">
+      <Sequence name="places_of_breakfast_1" _skipIf="for_meal != 'breakfast_1'">
+        <Inspect name="look_into_fridge" place="fridge" _skipIf="seen_fridge" _onSuccess="seen_fridge := true"/>
+        <Inspect name="look_into_oven_drawer" place="oven" _skipIf="seen_oven" _onSuccess="seen_oven := true"/>
+        <Inspect name="look_into_counter_drawer" place="counter" _skipIf="seen_counter"
+                 _onSuccess="seen_counter := true"/>
+      </Sequence>
+      <Sequence name="places_of_breakfast_2" _skipIf="for_meal != 'breakfast_2'">
+        <Inspect name="look_into_bread_box" place="bread_box" _skipIf="seen_bread_box"
+                 _onSuccess="seen_bread_box := true"/>
+        <Inspect name="look_into_fridge" place="fridge" _skipIf="seen_fridge" _onSuccess="seen_fridge := true"/>
+        <Inspect name="look_into_cupboard" place="cabinet" _skipIf="seen_cabinet" _onSuccess="seen_cabinet := true"/>
+      </Sequence>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Step 5: can the chosen meal be made? If a main item is missing: the other meal (R6, R2-R5). -->
+  <BehaviorTree ID="CheckMeal">
+    <Sequence name="check_meal">
+      <MealStatus name="status_of_chosen_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
+                  meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
+      <Sequence name="main_item_missing" _skipIf="can_make">
+        <SubTree ID="InspectPlaces" name="inspect_other_meal" for_meal="{other_meal}" _autoremap="true"/>
+        <MealStatus name="status_of_other_meal" meal="{other_meal}" can_make="{other_can_make}"
+                    serve="{other_serve}" meal_name="{other_name}" min_battery="{other_min_battery}"
+                    missing="{other_missing}" left_out="{other_left_out}"/>
+        <EndRun name="neither_breakfast" rule="rule R6" _skipIf="other_can_make"
+                text="${meal_name} cannot be made (${missing}) and ${other_name} cannot be made either (${other_missing})"/>
+        <AskQuestion name="ask_switch" question_id="Q2" answer="{answer}"
+                     text="Shall I make ${other_name} instead?"/>
+        <AskQuestion name="ask_switch_again" question_id="Q2" answer="{answer}" _skipIf="answer != ''"
+                     text="Shall I make ${other_name} instead?"/>
+        <EndRun name="no_answer_twice" rule="rule R5" _skipIf="answer != ''"
+                text="nobody answered whether to make ${other_name} instead, asked twice"/>
+        <EndRun name="people_said_no" rule="rule R4" _skipIf="answer == 'yes'"
+                text="the people do not want ${other_name} instead of ${meal_name}"/>
+        <Script name="switch_meals" code="previous_meal := meal; meal := other_meal; other_meal := previous_meal"/>
+        <ChooseMeal name="choose_other_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
+                    meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
+      </Sequence>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Steps 6 and 7 for one item (object, label, storage, spot): it is set if it is on the meal's
+       list of items to serve (serve); otherwise it is left out (R1). -->
+  <BehaviorTree ID="ServeItem">
+    <IfThenElse name="serve_or_leave_out">
+      <IsServed name="is_on_the_list" object="{object}" label="{label}" serve="{serve}" left_out="{left_out}"/>
+      <SubTree ID="TakeAndSet" name="take_and_set" _autoremap="true"/>
+      <AlwaysSuccess name="left_out"/>
+    </IfThenElse>
+  </BehaviorTree>
+
+  <!-- Takes the item out at its storage place and carries it straight to its spot on the island.
+       without_item: the robot goes on without this item (it expired, is gone or was dropped). -->
+  <BehaviorTree ID="TakeAndSet">
+    <Sequence name="take_and_set">
+      <Script name="new_item" code="without_item := false; expired := false; reason := ''"/>
+      <NavigateTo name="go_to_storage" place="{storage}"/>
+      <Fallback name="take_out_or_ask">
+        <TakeOut name="take_out" object="{object}" expired="{expired}" reason="{reason}"/>
+        <SubTree ID="CarryOnWithout" name="item_gone" lost="item_gone" rule="rule R7a" _autoremap="true"/>
+      </Fallback>
+      <SubTree ID="SetAside" name="expired_item" _autoremap="true" _skipIf="without_item || !expired"/>
+      <Fallback name="carry_or_ask" _skipIf="without_item">
+        <NavigateTo name="carry_to_island" place="island" reason="{reason}"/>
+        <SubTree ID="CarryOnWithout" name="item_dropped" lost="dropped" rule="rule R7b" _autoremap="true"/>
+      </Fallback>
+      <PlaceAtSpot name="set_down_at_spot" object="{object}" spot="{spot}" target="{target}" _skipIf="without_item"/>
+      <CheckObjectAt name="check_at_spot" object="{object}" goal="{target}" tolerance="0.05" _skipIf="without_item"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- R7a / R7b: the item is gone from its storage place (take_out: item_gone) or fell out of the
+       hand on the way (navigate: dropped). Fails for any other reason, so the run stops as before. -->
+  <BehaviorTree ID="CarryOnWithout">
+    <Sequence name="carry_on_without">
+      <ScriptCondition name="item_lost" code="reason == lost"/>
+      <AskQuestion name="ask_carry_on_without_item" question_id="Q3" answer="{answer}"
+                   text="Shall I carry on without ${label}?"/>
+      <EndRun name="no_answer_on_lost_item" rule="no answer" _skipIf="answer != ''"
+              text="nobody said whether to carry on without ${label}"/>
+      <EndRun name="stop_without_item" rule="{rule}" _skipIf="answer == 'yes'"
+              text="the people do not want the table set without ${label}"/>
+      <Script name="go_on_without_item" code="without_item := true"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- D1: the item has expired (known once it is taken out). It goes aside on the counter, and the
+       robot asks Q4: set - the rest is set without it, stop - the run ends. -->
+  <BehaviorTree ID="SetAside">
+    <Sequence name="set_aside">
+      <NavigateTo name="go_to_counter" place="counter"/>
+      <PlaceAtSpot name="put_aside_on_counter" object="{object}" spot="set_aside"/>
+      <AskQuestion name="ask_set_the_rest" question_id="Q4" answer="{answer}"
+                   text="Shall I set the rest without ${label}, or stop?"/>
+      <EndRun name="no_answer_on_expired_item" rule="no answer" _skipIf="answer != ''"
+              text="nobody said whether to set the rest without ${label}"/>
+      <EndRun name="stop_after_expired_item" rule="rule D1" _skipIf="answer == 'set'"
+              text="${label} has expired and the people want the robot to stop"/>
+      <Script name="go_on_without_item" code="without_item := true"/>
     </Sequence>
   </BehaviorTree>
 
@@ -48,13 +263,23 @@
     </Sequence>
   </BehaviorTree>
 
+  <!-- Takes an object out of its storage (fridge, drawer) and puts it on the counter. -->
+  <BehaviorTree ID="FetchToCounter">
+    <Sequence name="fetch">
+      <NavigateTo name="go_to_storage" place="{storage}"/>
+      <TakeOut name="take_out" object="{object}"/>
+      <NavigateTo name="go_to_counter" place="counter"/>
+      <PlaceObject name="put_on_counter" object="{object}" goal="{counter_spot}" surface="counter"/>
+    </Sequence>
+  </BehaviorTree>
+
   <!--
-    Moves one object from the `source` surface to `goal` on the `target` surface.
-    The lab's plan stops at the first failed detection; here a fallback re-reads the robot's
-    pose, looks again and retries (requirement FR-3).
+    Goes to the `source` surface, finds the object and takes it. The lab's plan stops at the first
+    failed detection; here a fallback re-reads the robot's pose, looks again and retries
+    (requirement FR-3).
   -->
-  <BehaviorTree ID="TransportObject">
-    <Sequence name="transport">
+  <BehaviorTree ID="FindAndTake">
+    <Sequence name="find_and_take">
       <NavigateTo name="go_to_object" place="{source}"/>
       <Fallback name="find_object">
         <Sequence name="look_and_detect">
@@ -70,9 +295,28 @@
         </RetryUntilSuccessful>
       </Fallback>
       <PickObject name="load_object" object="{object}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Moves one object from the `source` surface to `goal` on the `target` surface. -->
+  <BehaviorTree ID="TransportObject">
+    <Sequence name="transport">
+      <SubTree ID="FindAndTake" name="find_and_take" object="{object}" source="{source}"
+               look_target="{look_target}"/>
       <NavigateTo name="carry_to_target" place="{target}"/>
       <PlaceObject name="set_object_down" object="{object}" goal="{goal}" surface="{target}"/>
       <CheckObjectAt name="check_object_at_goal" object="{object}" goal="{goal}" tolerance="0.05"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Takes one object from the island and puts it back into its storage. -->
+  <BehaviorTree ID="PutBack">
+    <Sequence name="put_back">
+      <SubTree ID="FindAndTake" name="find_and_take" object="{object}" source="island"
+               look_target="{look_target}"/>
+      <NavigateTo name="carry_to_storage" place="{storage}"/>
+      <PutAway name="put_away" object="{object}"/>
+      <CheckObjectAt name="check_object_put_away" object="{object}" goal="{storage_xy}" tolerance="0.05"/>
     </Sequence>
   </BehaviorTree>
 

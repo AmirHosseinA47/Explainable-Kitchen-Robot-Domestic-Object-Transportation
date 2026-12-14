@@ -3,7 +3,7 @@
 
 Input: config/kitchen_footprints.json - the axis-aligned box of every kitchen link, measured
 with the lab's own physics engine (pybullet) on the lab's kitchen URDF - and config/scene.yaml:
-the widened entrance, the yard outside it where the robot starts, and the furniture marked
+the widened entrance, the free floor outside (where the robot starts), and the furniture marked
 `in_map` (the chairs).
 Output: maps/kitchen.pgm and maps/kitchen.yaml (Nav2 map_server format).
 
@@ -24,7 +24,8 @@ MAP_DIR = PACKAGE / 'maps'
 RESOLUTION = 0.05             # m per cell
 ROBOT_HEIGHT_RANGE = (0.02, 2.0)  # an object blocks the robot if it overlaps these heights
 ROOM = {'x': (-3.95, 1.95), 'y': (-2.03, 3.15)}  # outer face of the kitchen walls
-YARD = {'x': (-2.0, 2.6), 'y': (-5.6, -2.03)}     # free floor outside the entrance (robot start)
+# Free floor outside: in front of the entrance, and along the east wall, where the robot starts.
+YARDS = [{'x': (-2.0, 3.8), 'y': (-5.6, -2.03)}, {'x': (1.95, 3.8), 'y': (-5.6, 3.6)}]
 MARGIN = 0.25                 # map border around the room, m
 FREE, OCCUPIED = 254, 0
 
@@ -47,13 +48,14 @@ def main():
             ex = abs(math.cos(yaw)) * hx + abs(math.sin(yaw)) * hy
             ey = abs(math.sin(yaw)) * hx + abs(math.cos(yaw)) * hy
             boxes.append({'link': name, 'min': [x - ex, y - ey, 0.0], 'max': [x + ex, y + ey, 0.9]})
-    x0, x1 = min(ROOM['x'][0], YARD['x'][0]) - MARGIN, max(ROOM['x'][1], YARD['x'][1]) + MARGIN
-    y0, y1 = min(ROOM['y'][0], YARD['y'][0]) - MARGIN, max(ROOM['y'][1], YARD['y'][1]) + MARGIN
+    areas = [ROOM, *YARDS]
+    x0, x1 = min(a['x'][0] for a in areas) - MARGIN, max(a['x'][1] for a in areas) + MARGIN
+    y0, y1 = min(a['y'][0] for a in areas) - MARGIN, max(a['y'][1] for a in areas) + MARGIN
     width, height = cell_index(x1, x0), cell_index(y1, y0)
     grid = np.full((height, width), OCCUPIED, dtype=np.uint8)  # rows = y, cols = x
 
-    # Inside the walls and the yard in front of the entrance are free; the rest is not reachable.
-    for area in (ROOM, YARD):
+    # Inside the walls and the yards outside are free; the rest is not reachable.
+    for area in areas:
         grid[cell_index(area['y'][0], y0):cell_index(area['y'][1], y0),
              cell_index(area['x'][0], x0):cell_index(area['x'][1], x0)] = FREE
 

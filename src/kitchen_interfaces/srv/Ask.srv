@@ -1,0 +1,14 @@
+# A question from the robot to the people in the kitchen, served by kitchen_interaction
+# (/kitchen/ask), e.g. question_id: "Q1", options: ["1", "2"]. The question ids and the answers
+# each one takes are listed in kitchen_gazebo/config/scene.yaml (`questions`).
+string question_id
+# The question as the people read or hear it.
+string text
+# The answers the robot understands; empty: the ones scene.yaml lists for question_id.
+string[] options
+# How long to wait for an answer (s); after that the question counts as unanswered.
+float64 timeout_s
+---
+# One of the options, or empty if nobody answered in time.
+string answer
+bool answered
