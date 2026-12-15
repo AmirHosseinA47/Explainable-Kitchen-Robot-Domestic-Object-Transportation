@@ -1,0 +1,8 @@
+<RCC>
+  <qresource prefix="/qml">
+    <file alias="Dashboard.qml">qml/Dashboard.qml</file>
+  </qresource>
+  <qresource prefix="/docs">
+    <file alias="README.md">../README.md</file>
+  </qresource>
+</RCC>
