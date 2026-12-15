@@ -38,7 +38,7 @@ Item {
             history: "Execution history",
             projectSummary: "Project summary",
             settings: "Settings",
-            welcome: "Welcome, Amir & Raya",
+            welcome: "Welcome",
             welcomeIntro: "Your explainable robotics workspace, at a glance.",
             overviewIntro: "A clear record of what the robot reported.",
             projectTitle: "Explainable Kitchen Robot",
@@ -46,9 +46,9 @@ Item {
             projectPurpose: "Project objective",
             projectPurposeText: "Explore how robot explanations can help people understand its behaviour and judge it with appropriate trust.",
             scenarios: "Scenarios",
-            setScenario: "Set the table — move milk, cereal and a bowl from the counter to the island.",
-            cleanScenario: "Clear the table — move objects from the island back to the counter.",
-            twoPersonScenario: "Set for two — prepare the table for two people.",
+            setScenario: "Set the table: take the milk out of the fridge and the cereal and a bowl out of drawers, and carry them to the island.",
+            cleanScenario: "Clear the table: the bowl goes into the sink, the milk back into the fridge and the cereal into its drawer.",
+            twoPersonScenario: "Set the table for two: ask which breakfast, check the ingredients, explain any change and set two places.",
             copyReadme: "Copy the full README",
             copyReadmeHint: "Copy the project README to your clipboard.",
             readmeCopied: "README copied to clipboard.",
@@ -105,7 +105,7 @@ Item {
             noEvents: "No events received yet.",
             noMatches: "No events match these filters.",
             noSkillResult: "No skill result to show yet.",
-            sampleBanner: "PREVIEW SAMPLES — not data from the robot",
+            sampleBanner: "PREVIEW SAMPLES: not data from the robot",
             sampleRecord: "Preview sample",
             sampleNote: "Local sample data is shown only because no live events have arrived. It is never published to ROS.",
             theme: "Theme",
@@ -149,17 +149,17 @@ Item {
             history: "Ausführungsverlauf",
             projectSummary: "Projektübersicht",
             settings: "Einstellungen",
-            welcome: "Willkommen, Amir & Raya",
-            welcomeIntro: "Ihre Leitstelle für erklärbare Robotik – kompakt im Überblick.",
+            welcome: "Willkommen",
+            welcomeIntro: "Ihre Leitstelle für erklärbare Robotik, kompakt im Überblick.",
             overviewIntro: "Ein klarer Überblick über die Rückmeldungen des Roboters.",
             projectTitle: "Erklärbarer Küchenroboter",
             projectDescription: "Eine ROS-2- und Gazebo-Simulation eines PR2, der Küchenobjekte zwischen Arbeitsfläche und Insel transportiert. Skill-Ergebnisse und Erklärungsereignisse zeigen Roboteraktivität und Fakten.",
             projectPurpose: "Projektziel",
             projectPurposeText: "Das Projekt untersucht, wie Robotererklärungen Menschen helfen können, das Verhalten zu verstehen und Vertrauen angemessen einzuschätzen.",
             scenarios: "Szenarien",
-            setScenario: "Tisch decken – Milch, Müsli und eine Schüssel von der Arbeitsfläche zur Insel bringen.",
-            cleanScenario: "Tisch abräumen – Objekte von der Insel zurück zur Arbeitsfläche bringen.",
-            twoPersonScenario: "Für zwei decken – den Tisch für zwei Personen vorbereiten.",
+            setScenario: "Tisch decken: die Milch aus dem Kühlschrank, das Müsli und eine Schüssel aus den Schubladen holen und zur Insel bringen.",
+            cleanScenario: "Tisch abräumen: die Schüssel in die Spüle, die Milch zurück in den Kühlschrank und das Müsli in seine Schublade.",
+            twoPersonScenario: "Für zwei decken: nach dem Frühstück fragen, die Zutaten prüfen, jede Änderung erklären und zwei Plätze decken.",
             copyReadme: "Vollständige README kopieren",
             copyReadmeHint: "Kopiert die Projekt-README in die Zwischenablage.",
             readmeCopied: "README wurde in die Zwischenablage kopiert.",
@@ -216,7 +216,7 @@ Item {
             noEvents: "Noch keine Ereignisse empfangen.",
             noMatches: "Keine Ereignisse entsprechen diesen Filtern.",
             noSkillResult: "Noch kein Skill-Ergebnis zum Anzeigen.",
-            sampleBanner: "VORSCHAU — keine Roboterdaten",
+            sampleBanner: "VORSCHAU: keine Roboterdaten",
             sampleRecord: "Beispiel für die Vorschau",
             sampleNote: "Lokale Beispieldaten werden nur angezeigt, solange keine Live-Ereignisse eingetroffen sind. Sie werden nicht über ROS veröffentlicht.",
             theme: "Darstellung",
@@ -260,7 +260,7 @@ Item {
             history: "سجل التنفيذ",
             projectSummary: "ملخص المشروع",
             settings: "الإعدادات",
-            welcome: "مرحباً أمير ورايا",
+            welcome: "مرحباً",
             welcomeIntro: "مساحة عملك للروبوتات القابلة للتفسير، في لمحة.",
             overviewIntro: "سجل واضح لما أبلغ عنه الروبوت.",
             projectTitle: "روبوت المطبخ القابل للتفسير",
@@ -268,9 +268,9 @@ Item {
             projectPurpose: "هدف المشروع",
             projectPurposeText: "دراسة كيف تساعد تفسيرات الروبوت الناس على فهم سلوكه وتقدير الثقة به على نحو مناسب.",
             scenarios: "السيناريوهات",
-            setScenario: "ترتيب المائدة — نقل الحليب والحبوب ووعاء من سطح العمل إلى الجزيرة.",
-            cleanScenario: "إخلاء المائدة — إعادة الأغراض من الجزيرة إلى سطح العمل.",
-            twoPersonScenario: "ترتيب المائدة لشخصين — تجهيز الطاولة لشخصين.",
+            setScenario: "ترتيب المائدة: إخراج الحليب من الثلاجة والحبوب ووعاء من الأدراج ونقلها إلى الجزيرة.",
+            cleanScenario: "إخلاء المائدة: الوعاء إلى الحوض، والحليب إلى الثلاجة، والحبوب إلى درجها.",
+            twoPersonScenario: "ترتيب المائدة لشخصين: السؤال عن الفطور، والتحقق من المكونات، وشرح أي تغيير، وتجهيز مكانين.",
             copyReadme: "نسخ ملف README كاملاً",
             copyReadmeHint: "نسخ ملف README الخاص بالمشروع إلى الحافظة.",
             readmeCopied: "تم نسخ README إلى الحافظة.",
@@ -327,7 +327,7 @@ Item {
             noEvents: "لم يتم استلام أحداث بعد.",
             noMatches: "لا توجد أحداث تطابق عوامل التصفية.",
             noSkillResult: "لا توجد نتيجة مهارة لعرضها بعد.",
-            sampleBanner: "معاينة — ليست بيانات من الروبوت",
+            sampleBanner: "معاينة: ليست بيانات من الروبوت",
             sampleRecord: "مثال للمعاينة",
             sampleNote: "تُعرض بيانات محلية تجريبية فقط لعدم وصول أحداث مباشرة. لا يتم نشرها عبر ROS.",
             theme: "السمة",
@@ -371,7 +371,7 @@ Item {
             history: "تاریخچه اجرا",
             projectSummary: "خلاصهٔ پروژه",
             settings: "تنظیمات",
-            welcome: "خوش آمدید، امیر و رایا",
+            welcome: "خوش آمدید",
             welcomeIntro: "نمایی سریع از محیط رباتیک توضیح‌پذیر شما.",
             overviewIntro: "گزارشی روشن از آنچه ربات اعلام کرده است.",
             projectTitle: "ربات آشپزخانهٔ توضیح‌پذیر",
@@ -379,9 +379,9 @@ Item {
             projectPurpose: "هدف پروژه",
             projectPurposeText: "بررسی اینکه توضیحات ربات چگونه به افراد کمک می‌کند رفتارش را بفهمند و اعتماد مناسبی به آن داشته باشند.",
             scenarios: "سناریوها",
-            setScenario: "چیدن میز — انتقال شیر، غلات و کاسه از پیشخوان به جزیره.",
-            cleanScenario: "جمع‌کردن میز — بازگرداندن اشیا از جزیره به پیشخوان.",
-            twoPersonScenario: "چیدن میز برای دو نفر — آماده‌کردن میز برای دو نفر.",
+            setScenario: "چیدن میز: بیرون آوردن شیر از یخچال و غلات و کاسه از کشوها و بردن آن‌ها به جزیره.",
+            cleanScenario: "جمع‌کردن میز: کاسه به سینک، شیر به یخچال و غلات به کشوی خودش.",
+            twoPersonScenario: "چیدن میز برای دو نفر: پرسیدن صبحانه، بررسی مواد، توضیح هر تغییر و چیدن دو جا.",
             copyReadme: "کپی کامل README",
             copyReadmeHint: "فایل README پروژه را در کلیپ‌بورد کپی می‌کند.",
             readmeCopied: "README در کلیپ‌بورد کپی شد.",
@@ -438,7 +438,7 @@ Item {
             noEvents: "هنوز رویدادی دریافت نشده است.",
             noMatches: "رویدادی با این فیلترها پیدا نشد.",
             noSkillResult: "هنوز نتیجهٔ مهارتی برای نمایش وجود ندارد.",
-            sampleBanner: "پیش‌نمایش — دادهٔ ربات نیست",
+            sampleBanner: "پیش‌نمایش: دادهٔ ربات نیست",
             sampleRecord: "نمونهٔ پیش‌نمایش",
             sampleNote: "چون رویداد زنده‌ای نرسیده، فقط دادهٔ محلی نمونه نمایش داده می‌شود. این داده از طریق ROS منتشر نمی‌شود.",
             theme: "پوسته",
@@ -491,7 +491,7 @@ Item {
         },
         {
             label: translate("currentAction"),
-            value: "—",
+            value: "-",
             accent: palette.warning
         }
     ]
@@ -534,7 +534,7 @@ Item {
     }
 
     function localDate() {
-        return Qt.locale(localeName).toString(now, Locale.LongFormat)
+        return now.toLocaleDateString(Qt.locale(localeName), Locale.LongFormat)
     }
 
     function visibleLatestSkill() {
@@ -1116,11 +1116,12 @@ Item {
                             Layout.fillWidth: true
                             Layout.leftMargin: 24
                             Layout.rightMargin: 24
-                            implicitHeight: currentActionText.implicitHeight + 34
+                            implicitHeight: currentActionColumn.implicitHeight + 32
                             radius: 12
                             color: palette.secondarySurface
                             border.color: palette.border
                             ColumnLayout {
+                                id: currentActionColumn
                                 anchors.fill: parent
                                 anchors.margins: 16
                                 spacing: 6

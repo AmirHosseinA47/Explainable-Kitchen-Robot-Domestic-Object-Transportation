@@ -6,7 +6,7 @@ does not command the robot or display live navigation.
 
 ## What is included
 
-- **Overview:** connection status, a welcome for Amir and Raya, event totals,
+- **Overview:** connection status, a short welcome, event totals,
   and the latest skill result or explanation event.
 - **Explanations:** event rule, taxonomy label, event ID, simulation time, and
   facts. Skill results retain their reported outcome and original message.
@@ -25,7 +25,7 @@ the default; German, Arabic, and Persian are selectable. Arabic and Persian
 layouts use right-to-left mirroring. Theme and language preferences are stored
 locally with Qt settings.
 
-The greeting names are static interface text, not user accounts. The privacy
+The privacy
 notice describes the current implementation; it is not a legal or compliance
 certification.
 

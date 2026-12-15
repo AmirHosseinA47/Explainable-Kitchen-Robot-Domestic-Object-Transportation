@@ -363,7 +363,8 @@ repeated after a timeout) lists it in its result's `retries`.
 
 ### Explanation dashboard
 
-Build the dashboard package from the workspace root:
+The dashboard (`src/kitchen_dashboard`, see its `README.md`) shows what the robot reported during a
+run. It needs the Qt 5 packages from the install line above. Build it from the workspace root:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -432,6 +433,7 @@ records are local to the interface and are never published to ROS.
 | `src/kitchen_gazebo` | Gazebo world, launch files, Nav2 configuration and map, objects, RViz configs, and the scripts: robot skills server (`kitchen_skills.py`) and what it knows (`kitchen_knowledge.py`), the people's side of questions (`kitchen_interaction.py`), the explanation events (`kitchen_monitor.py`), the acceptance tests (`run_acceptance.sh`, `acceptance_check.py`), PR2 kinematics for aiming the head (`pr2_ik.py`), generators for the Gazebo models, map and Nav2 parameters |
 | `src/kitchen_bt` | behaviour tree for setting the table, clearing it and setting it for two (`behavior_trees/kitchen_tasks.xml`) and its runner, which writes the explanation log |
 | `src/kitchen_interfaces` | `Skill.srv`: one robot skill call (skill name + JSON parameters → success, reason, JSON result); `Ask.srv`: one question to the people (id, text, options, timeout → answer, answered) |
+| `src/kitchen_dashboard` | a read-only desktop dashboard (Qt Quick) that shows the skill results and the explanation events of a run; details in its own `README.md` |
 | `src/pr2_description` | the lab's PR2 model (from PyCRAM); meshes from `PR2/pr2_common` (BSD) |
 | `src/iai_kitchen` | the lab's IAI kitchen model (from PyCRAM); meshes from `code-iai/iai_maps` |
 | `docs/` | recordings and pictures of the original lab and the simulation |
