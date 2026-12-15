@@ -91,7 +91,8 @@ Install the dependencies once:
 ```bash
 sudo apt update
 sudo apt install ros-jazzy-desktop ros-jazzy-ros-gz ros-jazzy-navigation2 ros-jazzy-nav2-bringup \
-                 ros-jazzy-behaviortree-cpp python3-colcon-common-extensions python3-numpy python3-yaml
+                 ros-jazzy-behaviortree-cpp python3-colcon-common-extensions python3-numpy python3-yaml \
+                 qtbase5-dev qtdeclarative5-dev qml-module-qtquick2 qml-module-qtquick-controls2 qt5ct
 ```
 
 ### Quick start
@@ -360,11 +361,65 @@ repeated after a timeout) lists it in its result's `retries`.
 | `/kitchen/events` (ROS topic) | the explanation events (`kitchen_monitor.py`) |
 | `~/kitchen_tasks.log` | simulation log when started with `run_demo.sh` |
 
+### Explanation dashboard
+
+Build the dashboard package from the workspace root:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-up-to kitchen_dashboard
+source install/setup.bash
+```
+
+To see every event from the start of a run, use three terminals. Source ROS 2 and
+`install/setup.bash` in each terminal:
+
+```bash
+# Terminal 1: simulation and skills server
+ros2 launch kitchen_gazebo kitchen_tasks.launch.py
+```
+
+```bash
+# Terminal 2: explanation dashboard
+unset QT_IM_MODULE
+QT_QPA_PLATFORMTHEME=qt5ct ros2 run kitchen_dashboard kitchen_dashboard
+```
+
+```bash
+# Terminal 3: run the task
+ros2 run kitchen_bt kitchen_bt_runner --scenario set   # or: clean
+```
+
+It shows recent skill results and their explanations from `/kitchen_skills/events`. Events
+appear when a skill completes; the dashboard does not currently display live navigation
+progress or control the robot.
+
+To preview the interface without replacing the running dashboard, build to a separate
+temporary colcon workspace and launch its binary:
+
+```bash
+# From the workspace root, after sourcing ROS 2 and install/setup.bash
+colcon --log-base /tmp/xcps-dashboard-preview/log build \
+  --packages-select kitchen_dashboard \
+  --build-base /tmp/xcps-dashboard-preview/build \
+  --install-base /tmp/xcps-dashboard-preview/install
+
+QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=qt5ct \
+  /tmp/xcps-dashboard-preview/install/kitchen_dashboard/lib/kitchen_dashboard/kitchen_dashboard \
+  --preview-sample
+```
+
+The preview uses a separate window title, ROS node name, and preferences. Its example
+records are local to the interface and are never published to ROS.
+
 ### Troubleshooting
 
 - **The first start takes longer and the person is missing for a while:** Gazebo downloads the
   person model (about 26 MB) from Gazebo Fuel on the first start and keeps it in `~/.gz/fuel`. This
   needs internet once.
+- **Gazebo exits with a `libpthread.so.0` / `GLIBC_PRIVATE` symbol error in the VS Code terminal:**
+  VS Code's Snap GTK paths can leak into Gazebo's GUI process. Launch the simulation from Ubuntu
+  Terminal instead; the dashboard can remain open from VS Code.
 
 - **Nav2 resets itself under load:** its lifecycle managers count a node as dead when its bond
   heartbeat is late; the timeout is raised from 4 s to 20 s (`bond_timeout` in `nav2_params.yaml`,
