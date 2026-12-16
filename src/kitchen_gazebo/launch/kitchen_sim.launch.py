@@ -116,7 +116,7 @@ def generate_launch_description():
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
         DeclareLaunchArgument('variant', default_value='V0',
-                              description='Scene variant V0..V8 (config/scene.yaml, `variants`)'),
+                              description='Scene variant V0..V9 (config/scene.yaml, `variants`)'),
         *[DeclareLaunchArgument(k, default_value=v, description=f'PR2 start {k}')
           for k, v in robot_start.items()],
         *[AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', p) for p in resource_paths],

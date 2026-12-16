@@ -6,29 +6,45 @@ from here, and without this node (kitchen_tasks.launch.py explain:=false) there 
 
 Inputs:
   /kitchen_bt/step        what the tree is about to do and the result it expects (kitchen_bt_runner)
-  /kitchen_skills/events  what happened: every skill answer with its result (kitchen_skills.py).
+  /kitchen_skills/events  what happened: every skill answer with its result (kitchen_skills.py), among
+                          them the task planner's (make_plan: seats, problems, left_out, battery_needed).
                           Failures carry "reason" and "object" there; variants V7 and V8 add
                           "variant" events with the object they removed or dropped.
   /kitchen/knowledge      what the robot knows (kitchen_knowledge.py): meals, kinds, the island
   /kitchen/answers        the questions to the people and their answers (kitchen_interaction.py)
 Output: /kitchen/events (std_msgs/String, JSON)
-    {"event_id", "time" (sim, s), "rule", "taxonomy_leaf", "facts"}
-facts holds what a sentence about the event needs later: object and meal ids (scene.yaml), dates,
-levels, the answer, and what is already on the island (set_items). For now each event is also said
-as a placeholder on /kitchen/robot_says: {"level": "explanation", "event_id", "rule",
+    {"event_id", "time" (sim, s), "level", "rule", "taxonomy_leaf", "facts"}
+level is "explanation" for the rules below and "status" for PLAN and REPLAN, which have no taxonomy leaf
+(null). facts holds what a sentence about the event needs later: object and meal ids (scene.yaml), the seats
+of the people concerned, dates, levels, the answer, and what is already on the island (set_items). For now
+each event is also said as a placeholder on /kitchen/robot_says: {"level", "event_id", "rule",
 "text": "<rule>: <facts>"}.
 
-Rules (set the table for two), each raised once per run:
-  R1   the chosen meal can be made, an optional item is missing: it is left out
+Rules (breakfast), each raised once per run for the same meal or object. R1, R2 and R6 come from the plan
+of the table (make_plan with purpose "plan"); the trial plans (check), the battery plan and the replans
+raise none. R2, R4 and R6 name the problem (kind: meal_missing or not_enough), how many people it
+affects (affected) and their seats.
+  R1   a meal is served, an optional item is missing: it is left out (and what needs it)
                                                                context-aware: autonomous action
-  R2   a main item of the chosen meal is missing, the other meal can be made: it is offered (Q2)
+  R2   people cannot have the meal they wanted (a main item missing or too few), the other meal
+       can be made for them and what it needs has been checked: it is offered (Q2)
                                                                context-aware: suggestion
   R3 / R4 / R5   Q2 answered yes / no / not at all (asked twice)   confirmation
-  R6   both meals miss a main item                             disobedience: contextual condition
+  R6   people cannot have the meal they wanted and the other meal cannot be made for them either:
+       they get nothing                                        disobedience: contextual condition
   R7a  an item is gone from its storage place (take_out: item_gone)   failure: user fault
   R7b  the carried item fell out of the hand (navigate: dropped)      failure: system error
   D1   a taken-out item has expired, so it is not served       disobedience: contextual condition
-  D2   the battery is below what the chosen meal needs         disobedience: system condition
+  D2   the battery is below what the whole run needs (make_plan with purpose "battery", as if every
+       object were there)                                      disobedience: system condition
+Status events (level status, no leaf), from the plan steps of the tree (/kitchen_bt/step):
+  PLAN    the plan the robot carries out (step "plan"): the people, the meal per seat, the inspection order
+          (the planner's tours the robot carried out), the serving actions in order, the items and their
+          spots, cost, engine and solving time, the conditions applied (perishables last) and the
+          perishables, what is left out, and the cost of the same plan without "perishables last"
+          (make_plan's compared plan), so an explanation can say what keeping them cold costs
+  REPLAN  the plan made again (step "replan"): its reason (R7a, R7b or D1), what was dropped (the lost
+          item and the items that depend on it) and the new plan
 
 An event comes before the question that follows it (R2 before Q2, D2 before Q5, R7 before Q3, D1
 before Q4): the skills server publishes a skill's event before it answers the tree, and before each
@@ -58,6 +74,9 @@ LEAVES = {
     'D1': 'disobedience: contextual condition',
     'D2': 'disobedience: system condition',
 }
+STATUS = ('PLAN', 'REPLAN')   # status events: no taxonomy leaf
+# A replan's reason (the tree's PublishPlan `why`: "<what happened>: <object>") -> the rule of the loss.
+LOSSES = {'item_gone': 'R7a', 'dropped': 'R7b', 'expired': 'D1'}
 
 
 def parse(text):
@@ -69,11 +88,6 @@ def parse(text):
     except ValueError:
         return {}
     return data if isinstance(data, dict) else {}
-
-
-def objects_of(items):
-    """The objects behind a meal_status list (missing_main, missing_optional): {object: missing / expired}."""
-    return {o: why for item in items for o, why in (item.get('why') or {}).items()}
 
 
 class KitchenMonitor(Node):
@@ -99,10 +113,13 @@ class KitchenMonitor(Node):
         self.raised = set()     # (rule, key) of the events raised
         self.last_t = None      # t of the newest step
         self.expected = None    # the newest step: the skill the tree calls and the result it expects
-        self.meal = None        # the chosen meal (choose_meal)
-        self.status = {}        # meal -> its newest meal_status / choose_meal result
+        self.request = {}       # the people's answers: people, cereal (newest make_plan with a request)
+        self.battery_needed = None   # what the whole run needs (make_plan, purpose battery)
+        self.offered = None     # the problem whose people were offered the other meal (R2), for Q2
         self.lost = {}          # object -> variant event that removed or dropped it
-        self.q2 = []            # the answers to Q2 in this run ('' for none)
+        self.q2 = {}            # meal offered -> the answers to Q2 for it ('' for none)
+        self.inspection = []    # the places of the planner's inspection tours the tree carries out, in order
+        self.replans = 0        # REPLAN events so far
 
     # ------------------------------------------------------------------ inputs
     def on_knowledge(self, msg):
@@ -115,7 +132,12 @@ class KitchenMonitor(Node):
             if self.last_t is not None and t < self.last_t:
                 self.new_run()
             self.last_t = t
-        self.expected = step
+        if step.get('skill') == 'plan':
+            self.plan_published(parse(step.get('params')).get('plan'))
+        elif step.get('skill') == 'replan':
+            self.replanned(parse(step.get('params')))
+        else:
+            self.expected = step
 
     def on_skill(self, msg):
         event = parse(msg.data)
@@ -128,8 +150,8 @@ class KitchenMonitor(Node):
             for how in ('removed', 'dropped'):
                 if result.get(how):
                     self.lost[result[how]] = {'how': how, 'message': event.get('message', '')}
-        elif skill in ('choose_meal', 'meal_status') and ok:
-            self.on_meal_status(skill, result)
+        elif skill == 'make_plan' and ok:
+            self.on_plan(result)
         elif skill == 'battery' and ok:
             self.check_battery(result)
         elif skill == 'take_out':
@@ -146,14 +168,18 @@ class KitchenMonitor(Node):
         if answer.get('type') != 'answer' or answer.get('question_id') != 'Q2':
             return
         text = answer.get('answer', '') if answer.get('answered') else ''
-        self.q2.append(text)
-        facts = {'question_id': 'Q2', 'answer': text or None, 'asked': len(self.q2)}   # offered: other_meal
+        offer = self.offered or {}
+        meal = offer.get('meal')
+        answers = self.q2.setdefault(meal, [])
+        answers.append(text)
+        facts = {'question_id': 'Q2', 'answer': text or None, 'asked': len(answers), 'meal': meal,
+                 'other_meal': offer.get('other_meal'), 'people': offer.get('people', [])}
         if text == 'yes':
-            self.raise_event('R3', None, facts)
+            self.raise_event('R3', meal, facts)
         elif text:   # the tree takes every answer but yes as no
-            self.raise_event('R4', None, facts)
-        elif self.q2[-2:] == ['', '']:   # not answered twice: the tree ends the run
-            self.raise_event('R5', None, facts)
+            self.raise_event('R4', meal, {**facts, **self.affected(offer)})
+        elif answers[-2:] == ['', '']:   # not answered twice: the tree ends the run
+            self.raise_event('R5', meal, facts)
 
     def on_sync(self, _request, response):
         response.success, response.message = True, json.dumps(self.unsynced)
@@ -161,52 +187,59 @@ class KitchenMonitor(Node):
         return response
 
     # ------------------------------------------------------------------ rules
-    def on_meal_status(self, skill, status):
-        meal = status.get('meal')
-        if skill == 'choose_meal':
-            self.meal = meal
-        self.status[meal] = status
-        if meal == self.meal:
-            self.check_optional(status)
-        else:
-            self.check_other_meal(status)
-
-    def check_optional(self, status):
-        """R1: the chosen meal can be made, but an optional item is missing: it is left out, and with it
-        the items that need it (the glasses without the orange juice)."""
-        missing = objects_of(status.get('missing_optional', []))
-        if not status.get('can_make') or not missing:
+    def on_plan(self, plan):
+        """A plan of the task planner: the battery the run needs (purpose battery), or the plan of the table
+        (purpose plan): R6, R2 and R1 from its problems and the optional items it leaves out."""
+        purpose = plan.get('purpose')
+        if 'people' in plan:
+            self.request = {'people': plan.get('people'), 'cereal': plan.get('cereal')}
+        if purpose == 'battery':
+            self.battery_needed = plan.get('battery_needed')
+        # The tree carries out the inspection tour of the battery plan (after a charge: of the plan from the
+        # charger) and then those of the trial plans (check): together the inspection order.
+        if purpose in ('battery', 'inspection'):
+            self.inspection = self.tour(plan)
+        elif purpose == 'check':
+            self.inspection += [p for p in self.tour(plan) if p not in self.inspection]
+        if purpose != 'plan':
             return
+        for problem in plan.get('problems', []):
+            meal = problem.get('meal')
+            facts = {'meal': meal, 'other_meal': problem.get('other_meal'), 'people': problem.get('people', []),
+                     'kind': problem.get('kind'), 'missing': problem.get('missing', []), 'why': problem.get('why', {}),
+                     'short': problem.get('short'), **self.affected(problem)}
+            if not problem.get('other_possible'):
+                self.raise_event('R6', meal, {**facts, 'other_missing': problem.get('other_missing', []),
+                                              'other_why': problem.get('other_why', {})})
+            elif not (problem.get('other_places') or problem.get('switched') or problem.get('declined')):
+                self.offered = problem
+                self.raise_event('R2', meal, facts)
+        self.check_left_out(plan)
+
+    def check_left_out(self, plan):
+        """R1: a meal is served, but an optional item is missing: it is left out, and with it the items that
+        need it (the glasses without the orange juice)."""
         kinds = self.knowledge.get('static', {}).get('object_kinds', {})
-        left_out = [o for item in status.get('left_out', []) for o in
-                    ([o for o, k in kinds.items() if k == item.get('kind')] or [item.get('kind')])]
-        self.raise_event('R1', (self.meal, tuple(missing)), {
-            'missing': list(missing), 'why': missing, 'left_out': left_out})
-
-    def check_other_meal(self, other):
-        """The other meal's status after a main item of the chosen one was found missing: R2 if it can
-        be made (the robot offers it, Q2), R6 if it cannot either."""
-        chosen = self.status.get(self.meal)
-        if not chosen or chosen.get('can_make'):
-            return
-        missing = objects_of(chosen.get('missing_main', []))
-        facts = {'missing': list(missing), 'why': missing}
-        if other.get('can_make'):   # the offered meal is other_meal; it may lack optional items
-            optional = objects_of(other.get('missing_optional', []))
-            self.raise_event('R2', (self.meal, other.get('meal')), {**facts, 'other_missing_optional': list(optional)})
-        else:
-            other_missing = objects_of(other.get('missing_main', []))
-            self.raise_event('R6', (self.meal, other.get('meal')), {
-                **facts, 'other_missing': list(other_missing), 'other_why': other_missing})
+        by_meal = {}
+        for item in plan.get('left_out', []):
+            by_meal.setdefault(item.get('meal'), []).append(item)
+        for meal, items in by_meal.items():
+            missing = [i.get('kind') for i in items if i.get('reason') == 'missing']
+            why = {o: w for i in items if i.get('reason') == 'missing' for o, w in (i.get('why') or {}).items()}
+            # the objects the meal would have used (two of the four glasses); every object of the kind if the
+            # result does not say
+            left_out = [o for i in items for o in
+                        (i.get('objects') or [o for o, k in kinds.items() if k == i.get('kind')] or [i.get('kind')])]
+            people = sorted({s for i in items for s in i.get('people', [])})
+            self.raise_event('R1', (meal, tuple(missing)), {
+                'meal': meal, 'missing': missing, 'why': why, 'left_out': left_out, 'people': people})
 
     def check_battery(self, result):
-        """D2: the battery is below the level the chosen meal needs (scene.yaml meals: min_battery)."""
-        need = (self.status.get(self.meal) or {}).get('min_battery')
-        if need is None and self.meal:
-            need = self.knowledge.get('static', {}).get('meals', {}).get(self.meal, {}).get('min_battery')
-        level = result.get('level')
+        """D2: the battery is below what the whole run needs (make_plan, purpose battery)."""
+        need, level = self.battery_needed, result.get('level')
         if isinstance(level, (int, float)) and isinstance(need, (int, float)) and level < need:
-            self.raise_event('D2', self.meal, {'battery': level, 'min_battery': need, 'low': result.get('low')})
+            self.raise_event('D2', None, {'battery': level, 'battery_needed': need, 'low': result.get('low'),
+                                          **self.request})
 
     def check_take_out(self, ok, params, result, expected):
         """R7a: the item is not at its storage place (any more); D1: it is past its best-before date."""
@@ -226,12 +259,62 @@ class KitchenMonitor(Node):
                 'object': name, 'expiry': result.get('expiry'), 'today': result.get('today'),
                 'days_past': days, 'expected': expected})
 
-    # ------------------------------------------------------------------ events
-    def other_meal(self):
-        meals = list(self.knowledge.get('static', {}).get('meals', {})) or list(self.status)
-        others = [m for m in meals if m != self.meal]
-        return others[0] if self.meal and len(others) == 1 else None
+    @staticmethod
+    def affected(problem):
+        """R2, R4, R6: the problem's kind (meal_missing, not_enough), how many people it affects, their seats."""
+        seats = list(problem.get('people', []))
+        return {'kind': problem.get('kind'), 'affected': len(seats), 'seats': seats}
 
+    @staticmethod
+    def tour(plan):
+        """The places of a make_plan result's inspection tour, in order (its first inspection.actions actions)."""
+        n = (plan.get('inspection') or {}).get('actions', 0)
+        return [a.get('place') for a in plan.get('actions', [])[:n] if a.get('action') == 'inspect']
+
+    @staticmethod
+    def plan_facts(plan):
+        """What PLAN and REPLAN tell about a plan: the serving actions in order, the items and their spots,
+        cost, engine, solving time, the conditions applied and the battery it needs."""
+        n = (plan.get('inspection') or {}).get('actions', 0)
+        return {'serving': [a.get('pddl') for a in plan.get('actions', [])[n:]], 'items': plan.get('items', {}),
+                'cost': plan.get('cost'), 'cost_unit': 'cm driven', 'engine': plan.get('engine'),
+                'solve_time_s': plan.get('solve_time_s'), 'conditions': plan.get('conditions', []),
+                'battery_needed': plan.get('battery_needed')}
+
+    def plan_published(self, plan):
+        """PLAN: the plan the robot is about to carry out (the tree's step "plan", once per run)."""
+        plan = parse(plan)
+        expiry = self.knowledge.get('static', {}).get('dates', {}).get('expiry', {})
+        compared = plan.get('compared') or {}
+        without = compared.get('cost') if 'perishables_last' in compared.get('without', []) else None
+        cost = plan.get('cost')
+        self.raise_event('PLAN', None, {
+            'people': plan.get('people'), 'cereal': plan.get('cereal'),
+            'seats': {s.get('seat'): s.get('meal') for s in plan.get('seats', [])},
+            'switched': [s.get('seat') for s in plan.get('seats', []) if s.get('switched')],
+            'inspection': self.inspection + [p for p in self.tour(plan) if p not in self.inspection],
+            **self.plan_facts(plan),
+            'perishables': [o for o in plan.get('items', {}) if o in expiry],
+            'left_out': plan.get('left_out', []),
+            'cost_without_perishables_last': without,
+            'perishables_last_costs': cost - without if isinstance(cost, (int, float)) and without is not None else None})
+
+    def replanned(self, params):
+        """REPLAN: the rest of the plan made again after a loss (the tree's step "replan"; its reason in words,
+        "item_gone: <object>", "dropped: ..." or "expired: ...")."""
+        plan = parse(params.get('plan'))
+        why = params.get('reason') or ''
+        how, _, name = why.partition(':')
+        name = name.strip()
+        rule = LOSSES.get(how.strip()) or next((r for r in ('R7a', 'R7b', 'D1') if (r, name) in self.raised), None)
+        dependents = plan.get('dependents') or {}
+        dropped = plan.get('dropped', [])
+        self.replans += 1
+        self.raise_event('REPLAN', self.replans, {
+            'reason': rule, 'why': why, 'lost': [o for o in dropped if o not in dependents], 'dependents': dependents,
+            'dropped': dropped, **self.plan_facts(plan)})
+
+    # ------------------------------------------------------------------ events
     def raise_event(self, rule, key, facts):
         """Publishes the event (once per run for the same rule and key) and its placeholder sentence."""
         if (rule, key) in self.raised:
@@ -239,15 +322,15 @@ class KitchenMonitor(Node):
         self.raised.add((rule, key))
         self.count += 1
         event_id = f'E{self.count}'
-        facts = {**facts, 'meal': self.meal, 'other_meal': self.other_meal(),
-                 'set_items': list(self.knowledge.get('island', {}))}
-        event = {'event_id': event_id, 'time': round(self.get_clock().now().nanoseconds / 1e9, 3),
-                 'rule': rule, 'taxonomy_leaf': LEAVES[rule], 'facts': facts}
+        facts = {**facts, 'set_items': list(self.knowledge.get('island', {}))}
+        level = 'status' if rule in STATUS else 'explanation'
+        event = {'event_id': event_id, 'time': round(self.get_clock().now().nanoseconds / 1e9, 3), 'level': level,
+                 'rule': rule, 'taxonomy_leaf': LEAVES.get(rule), 'facts': facts}
         self.events.publish(String(data=json.dumps(event)))
-        self.says.publish(String(data=json.dumps({'level': 'explanation', 'event_id': event_id, 'rule': rule,
+        self.says.publish(String(data=json.dumps({'level': level, 'event_id': event_id, 'rule': rule,
                                                   'text': f'{rule}: {json.dumps(facts)}'})))
         self.unsynced.append(event_id)
-        self.get_logger().info(f'{event_id} {rule} ({LEAVES[rule]}): {json.dumps(facts)}')
+        self.get_logger().info(f'{event_id} {rule} ({LEAVES.get(rule) or level}): {json.dumps(facts)}')
 
 
 def main():

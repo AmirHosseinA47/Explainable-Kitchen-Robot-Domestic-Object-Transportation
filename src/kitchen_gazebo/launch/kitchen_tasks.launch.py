@@ -1,7 +1,7 @@
 """Simulation + Nav2 + the robot skills server: everything the behaviour tree needs.
 
     ros2 launch kitchen_gazebo kitchen_tasks.launch.py              # scene variant V0
-    ros2 launch kitchen_gazebo kitchen_tasks.launch.py variant:=V4  # V0..V8, see config/scene.yaml
+    ros2 launch kitchen_gazebo kitchen_tasks.launch.py variant:=V4  # V0..V9, see config/scene.yaml
     ros2 launch kitchen_gazebo kitchen_tasks.launch.py explain:=false   # no explanations
     ros2 run kitchen_bt kitchen_bt_runner --scenario set            # or: clean
 """
@@ -32,7 +32,7 @@ def generate_launch_description():
                    parameters=[{'use_sim_time': True}], condition=IfCondition(LaunchConfiguration('explain')))
     return LaunchDescription([
         DeclareLaunchArgument('variant', default_value='V0',
-                              description='Scene variant V0..V8 (config/scene.yaml, `variants`)'),
+                              description='Scene variant V0..V9 (config/scene.yaml, `variants`)'),
         DeclareLaunchArgument('explain', default_value='true',
                               description='true: start kitchen_monitor.py (explanation events); false: none'),
         navigation, monitor, TimerAction(period=18.0, actions=[skills])])

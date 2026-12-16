@@ -4,8 +4,9 @@
 # Question id (scene.yaml `questions`) -> answer, given at once. "silence": no answer, the question
 # times out after its timeout_s (as does a question missing here). A list answers the same question
 # several times, in order; the last entry repeats.
-Q1: '2'            # bread and cheese
-Q2: 'yes'          # switch to the other breakfast
+Q0: '3'            # three people are eating
+Q1: '2'            # two of them would like cereal with milk, the third bread and cheese
+Q2: 'yes'          # the people who cannot have their meal have the other one instead
 Q3: ['yes', 'no']  # carry on without the first missing item, not without a second one
 Q4: set            # set the rest without the expired item
 Q5: silence        # nobody answers the low-battery question

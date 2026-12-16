@@ -6,3 +6,6 @@ log/
 # Python caches
 __pycache__/
 *.pyc
+
+# Python packages for the task planner (pip install --target .pydeps)
+.pydeps/

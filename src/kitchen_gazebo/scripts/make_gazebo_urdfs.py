@@ -68,8 +68,8 @@ FORCE_CONTROLLED_JOINTS = {'torso_lift_joint': {'p': 50000, 'i': 5000, 'max_forc
 # parent is the wrist-roll link.
 # Every object of config/scene.yaml, by its model instance name (a variant may leave some out;
 # a joint whose object is missing simply never attaches).
-CARRIED_OBJECTS = ('milk', 'breakfast_cereal', 'bowl', 'bowl_2', 'cheese', 'orange_juice', 'bread',
-                   'plate_1', 'plate_2', 'glass_1', 'glass_2')
+CARRIED_OBJECTS = ('milk', 'breakfast_cereal', 'bowl', 'bowl_2', 'bowl_3', 'bowl_4', 'cheese', 'orange_juice',
+                   'bread', 'plate_1', 'plate_2', 'plate_3', 'plate_4', 'glass_1', 'glass_2', 'glass_3', 'glass_4')
 
 JOINT_ONLY_TAGS = ('limit', 'mimic', 'dynamics', 'safety_controller', 'calibration', 'axis')
 

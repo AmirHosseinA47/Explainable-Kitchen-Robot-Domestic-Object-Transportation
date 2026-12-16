@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acceptance tests of "set the table for two": what each test runs (variant, answers), what it
+"""Acceptance tests of "breakfast for 1 to 4 people": what each test runs (variant, answers), what it
 expects, the checks of a finished run and the report. run_acceptance.sh runs the tests with it.
 
     acceptance_check.py list                 # the test names
@@ -11,28 +11,33 @@ expects, the checks of a finished run and the report. run_acceptance.sh runs the
     acceptance_check.py report DIR           # the two tables from DIR/*/result.json
 
 A test folder (DIR) holds what run_acceptance.sh collects: answers.yaml, launch.log (the simulation's
-output) and launch_lines (its length when the run ended), the runner's set_for_two_<time>.jsonl and
+output) and launch_lines (its length when the run ended), the runner's breakfast_<time>.jsonl and
 runner.out, and poses.json (every object's pose after the run; null for one that is not in the scene).
 A repeat test (AT11) runs another test several times, each run in DIR/run_<n> as above; its check
 checks every run as that test and compares them: the steps (step, path, skill, params, expected),
 the events (rule, leaf, facts) and the questions with their answers must be the same in every run,
-in the same order, leaving out times and positions (IGNORED). The comparison goes to
-DIR/comparison.txt, the verdict to DIR/result.json.
+in the same order, leaving out times, positions, solving times and file paths (IGNORED). The
+comparison goes to DIR/comparison.txt, the verdict to DIR/result.json.
 
-Every test checks: the run ended as expected (SUCCESS, or ENDED by the rule); the explanation events
-are the expected rules, in order; every event has a rule and the taxonomy leaf of that rule; each
-event comes before the question that follows it (R2 before Q2, D2 before Q5, R7a/R7b before Q3, D1
-before Q4); the questions asked are the expected ones, in order; the objects on the island (from their
-poses after the run and from the log's place results) are the expected ones; the log has no gap longer
-than 60 s without a step, skill answer or event. Some tests check more: the expired item on the
-counter's set_aside spot (AT7), the charge between D2 and the first item (AT8), the dropped item still
-where it fell (AT10).
+Every test checks: the run ended as expected (SUCCESS, or ENDED by the rule); the events are the
+expected ones, in order (the rules, and the status events PLAN when the plan is carried out and REPLAN
+when it is made again); every event has its rule and the taxonomy leaf of that rule (PLAN and REPLAN:
+level status and no leaf); each event comes before the question that follows it (R2 before Q2, D2
+before Q5, R7a/R7b before Q3, D1 before Q4); PLAN and REPLAN carry the facts an explanation needs; the
+questions asked are the expected ones, in order; the objects on the island (from their poses after the
+run and from the log's place results) are the expected ones; the log has no gap longer than 60 s
+without a step, skill answer or event. Some tests check more: facts of an event (the problem kind,
+how many people it affects and their seats; a replan's reason and what it dropped), the expired item
+on the counter's set_aside spot (AT7), the charge between D2 and the first item (AT8), the dropped
+item still where it fell (AT10), the perishables taken out only after every other item is on the
+island and the places inspected in the planner's order (AT12).
 Watched values (second table, not checked): the largest stop distance from the island standing pose,
 the set_aside placement (distance from the robot centre, error), the lowest battery level, the skills
 that needed a retry (the tree called a failed skill again, or the skill repeated a step inside: its
 result's `retries`), Nav2 resets (a lifecycle manager lost a heartbeat, launch.log), log timestamps
 going backwards (the .jsonl's t, the events' simulation time, and per process in launch.log, wall
-clock) and in AT10 the dropped object's pose right after the drop and at the end.
+clock), in AT10 the dropped object's pose right after the drop and at the end, each plan's solving
+time (make_plan, by purpose) and the run time.
 """
 import glob
 import json
@@ -48,8 +53,10 @@ SPOT_TOLERANCE = 0.05      # m; an object is at a spot within this (as CheckObje
 STAY_TOLERANCE = 0.02      # m; the dropped object is where it fell within this
 ON_SURFACE = 0.15          # m; an object stands on a surface if its centre is at most this above the top
 CLOCK_STEP = 0.5           # s; a timestamp this much earlier than the one before it in the same process
-# Keys left out when the runs of a repeat test are compared: times and positions differ from run to run.
-IGNORED = {'t', 'time', 'time_s', 'waited_s', 'x', 'y', 'z', 'position', 'pose', 'robot', 'relative'}
+# Keys left out when the runs of a repeat test are compared: times, positions, the planner's solving times and
+# the paths of its files (a folder per start of the skills server) differ from run to run.
+IGNORED = {'t', 'time', 'time_s', 'waited_s', 'x', 'y', 'z', 'position', 'pose', 'robot', 'relative', 'solve_time_s',
+           'files'}
 
 # The taxonomy leaf of each rule (README, "Explanation events").
 LEAVES = {
@@ -64,39 +71,69 @@ LEAVES = {
     'D1': 'disobedience: contextual condition',
     'D2': 'disobedience: system condition',
 }
+STATUS = ('PLAN', 'REPLAN')   # status events: level status, no taxonomy leaf
 # The question that follows an event of these rules.
 FOLLOWS = {'R2': 'Q2', 'D2': 'Q5', 'R7a': 'Q3', 'R7b': 'Q3', 'D1': 'Q4'}
+# The facts PLAN and REPLAN must carry (kitchen_monitor.py); None is allowed only for the ones in brackets.
+STATUS_FACTS = {
+    'PLAN': ['people', 'cereal', 'seats', 'inspection', 'serving', 'items', 'cost', 'engine', 'solve_time_s',
+             'conditions', 'perishables', 'left_out', 'cost_without_perishables_last', 'perishables_last_costs'],
+    'REPLAN': ['reason', 'why', 'lost', 'dropped', 'dependents', 'items', 'serving', 'cost', '(engine)',
+               'solve_time_s', 'conditions'],
+}
 
+CEREAL_FOR_TWO = ['bowl', 'bowl_2', 'milk', 'breakfast_cereal']
 BREAKFAST_2 = ['bread', 'cheese', 'plate_1', 'plate_2', 'orange_juice', 'glass_1', 'glass_2']
+TWO_MISSING_MILK = {'kind': 'meal_missing', 'affected': 2, 'seats': ['seat_a', 'seat_b']}
+ONE_SHORT_OF_BOWLS = {'kind': 'not_enough', 'affected': 1, 'seats': ['seat_c']}
 
 # test: scene variant, answers (question id -> answer, "silence": none), and what is expected: the
-# events (rules, in order), the questions asked (in order), the objects on the island, how the run
-# ends (SUCCESS or the rule EndRun records); set_aside: the object on the counter's set_aside spot;
-# charge: a charge between D2 and the first item; stays: the object dropped on the way stays there.
+# events (rules and status events, in order), the questions asked (in order), the objects on the island,
+# how the run ends (SUCCESS or the rule EndRun records); facts: {rule: {fact: value}} that the first event
+# of that rule must carry; set_aside: the object on the counter's set_aside spot; charge: a charge between
+# D2 and the first item; stays: the object dropped on the way stays there; perishables_last: no
+# perishable taken out before every other item is on the island; inspection_order: the places inspected
+# in the order of the planner's tours (and as PLAN gives it).
 # A repeat test runs another test (`repeat`) `times` times and compares the runs (check_repeat).
 TESTS = {
-    'AT1': {'variant': 'V0', 'answers': {'Q1': '1'}, 'events': [], 'questions': ['Q1'],
-            'island': ['milk', 'breakfast_cereal', 'bowl', 'bowl_2'], 'end': 'SUCCESS'},
-    'AT2': {'variant': 'V1', 'answers': {'Q1': '2'}, 'events': ['R1'], 'questions': ['Q1'],
+    'AT1': {'variant': 'V0', 'answers': {'Q0': '2', 'Q1': '2'}, 'events': ['PLAN'], 'questions': ['Q0', 'Q1'],
+            'island': CEREAL_FOR_TWO, 'end': 'SUCCESS'},
+    'AT2': {'variant': 'V1', 'answers': {'Q0': '2', 'Q1': '0'}, 'events': ['R1', 'PLAN'], 'questions': ['Q0', 'Q1'],
             'island': ['bread', 'cheese', 'plate_1', 'plate_2'], 'end': 'SUCCESS'},
-    'AT3': {'variant': 'V2', 'answers': {'Q1': '1', 'Q2': 'yes'}, 'events': ['R2', 'R3'],
-            'questions': ['Q1', 'Q2'], 'island': BREAKFAST_2, 'end': 'SUCCESS'},
-    'AT4': {'variant': 'V2', 'answers': {'Q1': '1', 'Q2': 'no'}, 'events': ['R2', 'R4'],
-            'questions': ['Q1', 'Q2'], 'island': [], 'end': 'rule R4'},
-    'AT5': {'variant': 'V3', 'answers': {'Q1': '1', 'Q2': 'silence'}, 'events': ['R2', 'R5'],
-            'questions': ['Q1', 'Q2', 'Q2'], 'island': [], 'end': 'rule R5'},
-    'AT6': {'variant': 'V4', 'answers': {'Q1': '1'}, 'events': ['R6'], 'questions': ['Q1'],
-            'island': [], 'end': 'rule R6'},
-    'AT7': {'variant': 'V5', 'answers': {'Q1': '1', 'Q2': 'yes', 'Q4': 'set'}, 'events': ['R2', 'R3', 'D1'],
-            'questions': ['Q1', 'Q2', 'Q4'], 'island': [o for o in BREAKFAST_2 if o != 'cheese'],
-            'set_aside': 'cheese', 'end': 'SUCCESS'},
-    'AT8': {'variant': 'V6', 'answers': {'Q1': '2', 'Q5': 'charge'}, 'events': ['D2'],
-            'questions': ['Q1', 'Q5'], 'island': BREAKFAST_2, 'charge': True, 'end': 'SUCCESS'},
-    'AT9': {'variant': 'V7', 'answers': {'Q1': '1', 'Q3': 'yes'}, 'events': ['R7a'], 'questions': ['Q1', 'Q3'],
-            'island': ['milk', 'bowl', 'bowl_2'], 'end': 'SUCCESS'},
-    'AT10': {'variant': 'V8', 'answers': {'Q1': '1', 'Q3': 'yes'}, 'events': ['R7b'], 'questions': ['Q1', 'Q3'],
-             'island': ['breakfast_cereal', 'bowl', 'bowl_2'], 'stays': 'milk', 'end': 'SUCCESS'},
+    'AT3': {'variant': 'V2', 'answers': {'Q0': '2', 'Q1': '2', 'Q2': 'yes'}, 'events': ['R2', 'R3', 'PLAN'],
+            'questions': ['Q0', 'Q1', 'Q2'], 'island': BREAKFAST_2, 'facts': {'R2': TWO_MISSING_MILK},
+            'end': 'SUCCESS'},
+    'AT4': {'variant': 'V2', 'answers': {'Q0': '2', 'Q1': '2', 'Q2': 'no'}, 'events': ['R2', 'R4'],
+            'questions': ['Q0', 'Q1', 'Q2'], 'island': [], 'facts': {'R2': TWO_MISSING_MILK, 'R4': TWO_MISSING_MILK},
+            'end': 'rule R4'},
+    'AT5': {'variant': 'V3', 'answers': {'Q0': '2', 'Q1': '2', 'Q2': 'silence'}, 'events': ['R2', 'R5'],
+            'questions': ['Q0', 'Q1', 'Q2', 'Q2'], 'island': [], 'end': 'rule R5'},
+    'AT6': {'variant': 'V4', 'answers': {'Q0': '2', 'Q1': '2'}, 'events': ['R6'], 'questions': ['Q0', 'Q1'],
+            'island': [], 'facts': {'R6': TWO_MISSING_MILK}, 'end': 'rule R6'},
+    'AT7': {'variant': 'V5', 'answers': {'Q0': '2', 'Q1': '2', 'Q2': 'yes', 'Q4': 'set'},
+            'events': ['R2', 'R3', 'PLAN', 'D1', 'REPLAN'], 'questions': ['Q0', 'Q1', 'Q2', 'Q4'],
+            'island': [o for o in BREAKFAST_2 if o != 'cheese'], 'set_aside': 'cheese',
+            'facts': {'REPLAN': {'reason': 'D1', 'lost': ['cheese'], 'dropped': ['cheese']}}, 'end': 'SUCCESS'},
+    'AT8': {'variant': 'V6', 'answers': {'Q0': '2', 'Q1': '0', 'Q5': 'charge'}, 'events': ['D2', 'PLAN'],
+            'questions': ['Q0', 'Q1', 'Q5'], 'island': BREAKFAST_2, 'charge': True, 'end': 'SUCCESS'},
+    'AT9': {'variant': 'V7', 'answers': {'Q0': '2', 'Q1': '2', 'Q3': 'yes'}, 'events': ['PLAN', 'R7a', 'REPLAN'],
+            'questions': ['Q0', 'Q1', 'Q3'], 'island': ['bowl', 'bowl_2', 'milk'],
+            'facts': {'REPLAN': {'reason': 'R7a', 'lost': ['breakfast_cereal'], 'dropped': ['breakfast_cereal']}},
+            'end': 'SUCCESS'},
+    'AT10': {'variant': 'V8', 'answers': {'Q0': '2', 'Q1': '2', 'Q3': 'yes'}, 'events': ['PLAN', 'R7b', 'REPLAN'],
+             'questions': ['Q0', 'Q1', 'Q3'], 'island': ['bowl', 'bowl_2', 'breakfast_cereal'], 'stays': 'milk',
+             'facts': {'REPLAN': {'reason': 'R7b', 'lost': ['milk'], 'dropped': ['milk']}}, 'end': 'SUCCESS'},
     'AT11': {'repeat': 'AT3', 'times': 2},
+    'AT12': {'variant': 'V0', 'answers': {'Q0': '4', 'Q1': '2'}, 'events': ['PLAN'], 'questions': ['Q0', 'Q1'],
+             'island': CEREAL_FOR_TWO + BREAKFAST_2, 'perishables_last': True, 'inspection_order': True,
+             'end': 'SUCCESS'},
+    'AT13': {'variant': 'V9', 'answers': {'Q0': '3', 'Q1': '3', 'Q2': 'yes'}, 'events': ['R2', 'R3', 'PLAN'],
+             'questions': ['Q0', 'Q1', 'Q2'],
+             'island': CEREAL_FOR_TWO + ['bread', 'cheese', 'orange_juice', 'plate_1', 'glass_1'],
+             'facts': {'R2': ONE_SHORT_OF_BOWLS}, 'end': 'SUCCESS'},
+    'AT14': {'variant': 'V9', 'answers': {'Q0': '3', 'Q1': '3', 'Q2': 'no'}, 'events': ['R2', 'R4', 'PLAN'],
+             'questions': ['Q0', 'Q1', 'Q2'], 'island': CEREAL_FOR_TWO,
+             'facts': {'R2': ONE_SHORT_OF_BOWLS, 'R4': ONE_SHORT_OF_BOWLS}, 'end': 'SUCCESS'},
 }
 
 # Short names for the tables, in the order the island column lists them.
@@ -162,8 +199,8 @@ def poses(path, timeout=10.0):
 
 # ---------------------------------------------------------------------- check
 def read_log(folder):
-    """The newest set_for_two .jsonl in the folder: (path, entries)."""
-    runs = sorted(glob.glob(os.path.join(folder, 'set_for_two_*.jsonl')))
+    """The newest breakfast .jsonl in the folder: (path, entries)."""
+    runs = sorted(glob.glob(os.path.join(folder, 'breakfast_*.jsonl')))
     if not runs:
         return None, []
     entries = []
@@ -243,12 +280,39 @@ def check(test, folder, quiet=False):
     got = None if end is None else (end.get('end_rule') or end.get('result'))
     add('result', got == spec['end'], f'{got or "no end in the log" if jsonl else "no .jsonl log"} '
                                       f'(expected {spec["end"]})')
-    # The events, in order; each with its rule and leaf; each before the question that follows it.
+    # The events, in order; each with its rule and leaf (status events: none); each before the question that
+    # follows it.
     rules = [e.get('rule') for _, e in events]
     add('events', rules == spec['events'], f'{", ".join(rules) or "none"} (expected {", ".join(spec["events"]) or "none"})')
-    bad = [f'{e.get("event_id")}: rule {e.get("rule")!r}, leaf {e.get("taxonomy_leaf")!r}' for _, e in events
-           if not e.get('rule') or not e.get('taxonomy_leaf') or LEAVES.get(e.get('rule')) != e.get('taxonomy_leaf')]
-    add('rule and leaf', not bad, '; '.join(bad) or f'{len(events)} event(s), each with its rule and leaf')
+    bad = [f'{e.get("event_id")}: rule {e.get("rule")!r}, level {e.get("level")!r}, leaf {e.get("taxonomy_leaf")!r}'
+           for _, e in events
+           if not (e.get('rule') in STATUS and e.get('level') == 'status' and e.get('taxonomy_leaf') is None)
+           and not (e.get('rule') in LEAVES and e.get('level') == 'explanation'
+                    and e.get('taxonomy_leaf') == LEAVES[e['rule']])]
+    add('rule and leaf', not bad, '; '.join(bad) or f'{len(events)} event(s), each with its rule and leaf'
+                                                    + (' (PLAN, REPLAN: status, no leaf)' if set(rules) & set(STATUS) else ''))
+    # PLAN and REPLAN carry what an explanation of the plan needs; PLAN also what "perishables last" costs.
+    missing = []
+    for _, e in events:
+        facts = e.get('facts') or {}
+        for key in STATUS_FACTS.get(e.get('rule'), []):
+            name = key.strip('()')
+            if name not in facts or (facts[name] is None and name == key):
+                missing.append(f'{e.get("event_id")} {e["rule"]}: {name}')
+        if e.get('rule') == 'PLAN' and isinstance(facts.get('cost_without_perishables_last'), (int, float)) \
+                and not facts['cost_without_perishables_last'] <= facts.get('cost', 0):
+            missing.append(f'{e.get("event_id")} PLAN: cheaper with perishables last than without')
+    if set(rules) & set(STATUS):
+        add('plan facts', not missing, '; '.join(missing) or ', '.join(
+            f'{e["rule"]}: {len((e.get("facts") or {}).get("serving") or [])} serving actions, cost '
+            f'{(e.get("facts") or {}).get("cost")} cm' + (f' ({e["facts"]["perishables_last_costs"]} cm for perishables '
+                                                          f'last)' if e['rule'] == 'PLAN' else '')
+            for _, e in events if e.get('rule') in STATUS))
+    for rule, wanted in spec.get('facts', {}).items():
+        first = next((e.get('facts') or {} for _, e in events if e.get('rule') == rule), None)
+        wrong = ([f'{k} {first.get(k)!r} (expected {v!r})' for k, v in wanted.items() if first.get(k) != v]
+                 if first is not None else [f'no {rule} event'])
+        add(f'{rule} facts', not wrong, '; '.join(wrong) or ', '.join(f'{k} {v}' for k, v in wanted.items()))
     late = []
     for i, e in events:
         if e.get('rule') in FOLLOWS:
@@ -309,6 +373,31 @@ def check(test, folder, quiet=False):
         add(f'{name} stays where it fell', moved is not None and moved <= STAY_TOLERANCE,
             f'{moved * 100:.1f} cm from where it lay after the drop' if moved is not None
             else 'no drop in the log' if not dropped else f'the {name} is not in the scene after the run')
+    if spec.get('perishables_last'):
+        perishable = set(scene['facts'].get('expiry', {}))
+        taken = [(i, e['params'].get('object')) for i, e in skills if e.get('skill') == 'take_out' and e.get('success')]
+        set_down = [(i, e['params'].get('object')) for i, e in skills if e.get('skill') == 'place' and e.get('success')
+                    and (e.get('result') or {}).get('surface') == 'island']
+        first = next((i for i, o in taken if o in perishable), None)
+        last = max((i for i, o in set_down if o not in perishable), default=None)
+        order = [o for _, o in taken]
+        add('perishables last', first is not None and last is not None and last < first,
+            f'taken out: {", ".join(order) or "nothing"}; the last other item set down at line '
+            f'{last + 1 if last is not None else "-"}, the first perishable taken out at line '
+            f'{first + 1 if first is not None else "-"}')
+    if spec.get('inspection_order'):
+        tours = []   # the planner's tours the tree carries out: battery plan (after a charge: inspection), checks
+        for _, e in skills:
+            r = e.get('result') or {}
+            if e.get('skill') == 'make_plan' and e.get('success') and r.get('purpose') in ('battery', 'inspection', 'check'):
+                tour = [a.get('place') for a in r.get('actions', [])[:(r.get('inspection') or {}).get('actions', 0)]
+                        if a.get('action') == 'inspect']
+                tours = tour if r['purpose'] != 'check' else tours + [p for p in tour if p not in tours]
+        inspected = [e['params'].get('place') for _, e in skills if e.get('skill') == 'inspect' and e.get('success')]
+        plan = next((e.get('facts') or {} for _, e in events if e.get('rule') == 'PLAN'), {})
+        add("the planner's inspection order", bool(inspected) and inspected == tours == plan.get('inspection'),
+            f'inspected: {", ".join(inspected) or "nothing"}; planned: {", ".join(tours) or "nothing"}; '
+            f'PLAN: {", ".join(plan.get("inspection") or []) or "nothing"}')
 
     # Watched values.
     watched = {}
@@ -349,6 +438,9 @@ def check(test, folder, quiet=False):
         p = (final or {}).get(spec['stays'])
         watched['dropped'] = {'object': spec['stays'], 'after_drop': (dropped or {}).get('position'),
                               'at_end': [p['x'], p['y'], p['z']] if p else None}
+    watched['plans'] = [[(e.get('result') or {}).get('purpose') or '?', (e.get('result') or {}).get('solve_time_s')]
+                        for _, e in skills if e.get('skill') == 'make_plan' and e.get('success')]
+    watched['run_time_s'] = end.get('t') if end else None
     result = {'test': test, 'variant': spec['variant'], 'answers': spec['answers'],
               'pass': all(c['ok'] for c in checks), 'checks': checks, 'events': rules, 'island': island,
               'run_time_s': end.get('t') if end else None, 'jsonl': jsonl,
@@ -374,7 +466,7 @@ def without_ignored(value):
 
 def run_record(log):
     """What a repeated run must do the same, in order: the steps, the events and the questions with
-    their answers, without times and positions."""
+    their answers, without times, positions, solving times and file paths."""
     def pick(entry, keys):
         return without_ignored({k: entry.get(k) for k in keys})
     return {
@@ -546,10 +638,14 @@ def report(folder):
             moved = (f', {math.dist(d["after_drop"], d["at_end"]) * 100:.1f} cm apart'
                      if d['after_drop'] and d['at_end'] else '')
             drop = f'{d["object"]} {xyz(d["after_drop"])} -> {xyz(d["at_end"])}{moved}'
-        rows.append([label, stop, aside, battery, retries, reset, back, drop])
-    print('\nWatched values (island stop target: under 8 cm):')
+        plans = ', '.join(f'{purpose} {t:.2f}' if isinstance(t, (int, float)) else f'{purpose} ?'
+                          for purpose, t in w.get('plans') or []) or '-'
+        run = f'{w["run_time_s"]:.0f} s' if isinstance(w.get('run_time_s'), (int, float)) else '-'
+        rows.append([label, stop, aside, battery, retries, reset, back, drop, plans, run])
+    print('\nWatched values (island stop target: under 8 cm; plans: make_plan by purpose, solving time in s):')
     print(table(['Test', 'Largest island stop', 'set_aside dist. / error', 'Lowest battery', 'Retries',
-                 'Nav2 reset', 'Timestamps back', 'Dropped item: after drop -> at end'], rows))
+                 'Nav2 reset', 'Timestamps back', 'Dropped item: after drop -> at end', 'Plans solved in',
+                 'Run time'], rows))
     print('\nLogs:')
     for label, r in runs:
         print(f'  {label}: {r["jsonl"] or "(no .jsonl)"}\n        {r["launch_log"]}')

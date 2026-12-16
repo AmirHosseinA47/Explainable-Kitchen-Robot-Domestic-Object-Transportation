@@ -121,8 +121,9 @@ class KitchenInteraction(Node):
         options = [o.strip() for o in request.options if o.strip()] or listed
         if known is None:
             self.get_logger().warning(f'question id "{qid}" is not in scene.yaml (known: {", ".join(self.questions)})')
-        elif request.options and [o.lower() for o in options] != [o.lower() for o in listed]:
-            self.get_logger().warning(f'{qid}: options {options} differ from scene.yaml {listed}; using the request\'s')
+        elif request.options and not {o.lower() for o in options} <= {o.lower() for o in listed}:
+            # fewer is fine (Q1 offers 0 to the number of people); others are passed on with a warning
+            self.get_logger().warning(f'{qid}: options {options} are not among scene.yaml\'s {listed}; using the request\'s')
         timeout = request.timeout_s if request.timeout_s > 0 else float(self.get_parameter('default_timeout_s').value)
         with self.ask_lock:
             t0 = time.monotonic()   # durations on the monotonic clock: WSL's wall clock can step (seen: 4 s back)

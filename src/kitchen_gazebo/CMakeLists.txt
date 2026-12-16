@@ -13,6 +13,7 @@ install(PROGRAMS
   scripts/kitchen_skills.py
   scripts/skills_demo.py
   scripts/kitchen_knowledge.py
+  scripts/kitchen_planner.py
   scripts/kitchen_interaction.py
   scripts/kitchen_monitor.py
   scripts/acceptance_check.py

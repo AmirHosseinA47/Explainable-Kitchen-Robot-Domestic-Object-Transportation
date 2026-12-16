@@ -8,15 +8,15 @@ Static facts: meals, storage places, table layout, display_names, kind_names, ob
   - inventory: per object one of
       unknown   not checked yet (the start)
       present   seen at its storage place (inspect) or taken out and good (take_out)
-      missing   not at its storage place (inspect; take_out failing with item_gone)
+      missing   not at its storage place (inspect; take_out failing with item_gone; navigate: it fell
+                out of the hand on the way)
       expired   taken out and past its best-before date (take_out)
   - robot: battery (whole percent) and the object in its hand
-  - the chosen meal (skill choose_meal)
   - what is on the island, and at which spot (place / pick)
 
 The class does not use ROS: it gets a `publish` function that takes the snapshot as JSON text.
 
-    python3 kitchen_knowledge.py V5      # meal_status of every meal from the start knowledge
+    python3 kitchen_knowledge.py V5      # the snapshot at the start of a run in that variant
 """
 import copy
 import json
@@ -28,13 +28,6 @@ import time
 import yaml
 
 STATUSES = ('unknown', 'present', 'missing', 'expired')
-UNUSABLE = ('missing', 'expired')   # an object in this state cannot be served
-
-
-def joined(parts):
-    """'a', 'a and b', 'a, b and c'."""
-    parts = list(parts)
-    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
 
 
 class KitchenKnowledge:
@@ -59,21 +52,9 @@ class KitchenKnowledge:
         objects = list(self.static['object_kinds']) or list(self.static['storage'])
         self.inventory = {o: {'status': 'unknown', 'by': None, 'time': None} for o in objects}
         self.robot = {'battery': int(round(float(facts.get('battery', 100)))), 'held': None}
-        self.chosen_meal = None
         self.island = {}   # object -> spot name or [x, y]
         self.seq, self.last_change = 0, 'start'
         self.publish()
-
-    # ------------------------------------------------------------------ names
-    def name(self, obj):
-        return self.static['display_names'].get(obj, f'the {obj}')
-
-    def kind_name(self, kind, count=1):
-        names = self.static['kind_names'].get(kind, {})
-        return names.get('many' if count > 1 else 'one') or names.get('one') or kind
-
-    def objects_of(self, kind):
-        return [o for o, k in self.static['object_kinds'].items() if k == kind]
 
     # ------------------------------------------------------------------ updates
     def _changed(self, what):
@@ -122,14 +103,6 @@ class KitchenKnowledge:
             if changes:
                 self._changed('robot: ' + ', '.join(changes))
 
-    def choose_meal(self, meal):
-        with self.lock:
-            if meal not in self.static['meals']:
-                raise ValueError(f'unknown meal "{meal}" (known: {", ".join(self.static["meals"])})')
-            if meal != self.chosen_meal:
-                self.chosen_meal = meal
-                self._changed(f'meal chosen: {meal}')
-
     def put_on_island(self, obj, spot):
         with self.lock:
             if self.island.get(obj) != spot:
@@ -142,82 +115,11 @@ class KitchenKnowledge:
                 del self.island[obj]
                 self._changed(f'{obj} taken from the island')
 
-    # ------------------------------------------------------------------ queries
-    def meal_status(self, meal):
-        """What of `meal` (scene.yaml meals) the robot can serve, from what it knows now.
-
-        Returns a dict: can_make (no main item is short), missing_main and missing_optional (per
-        kind: how many are needed, how many are short and why: {object: missing / expired}),
-        left_out (optional items that depend on a missing item, e.g. the glasses on the orange
-        juice), unchecked (needed objects not checked yet; counted as there), serve (the objects
-        that can be set: everything usable that is not left out), on_island, min_battery (the level
-        the meal needs, scene.yaml) and a message."""
-        with self.lock:
-            if meal not in self.static['meals']:
-                raise ValueError(f'unknown meal "{meal}" (known: {", ".join(self.static["meals"])})')
-            spec = self.static['meals'][meal]
-
-            def check(item):
-                kind, need = item['object'], int(item.get('count', 1))
-                objs = self.objects_of(kind) or [kind]
-                status = {o: self.inventory.get(o, {}).get('status', 'unknown') for o in objs}
-                usable = [o for o in objs if status[o] not in UNUSABLE]
-                bad = {o: status[o] for o in objs if status[o] in UNUSABLE}
-                return {'kind': kind, 'name': self.kind_name(kind, need), 'need': need,
-                        'short': max(0, need - len(usable)), 'why': bad, 'usable': usable[:need],
-                        'unchecked': [o for o in usable[:need] if status[o] == 'unknown'],
-                        'per_person': bool(item.get('per_person', False)), 'requires': item.get('requires')}
-
-            main = [check(i) for i in spec.get('main', [])]
-            optional = [check(i) for i in spec.get('optional', [])]
-            missing_main = [m for m in main if m['short']]
-            missing_optional = [m for m in optional if m['short']]
-            missing_kinds = {m['kind'] for m in missing_main + missing_optional}
-            left_out = [m for m in optional if m['requires'] in missing_kinds and not m['short']]
-            left_kinds = {m['kind'] for m in left_out}
-            serve = [o for m in main + optional if m['kind'] not in left_kinds for o in m['usable']]
-            unchecked = [o for m in main + optional if m['kind'] not in left_kinds for o in m['unchecked']]
-
-            def short_text(m):
-                expiry = self.static['dates']['expiry']
-                return [f'{self.name(o)} has expired (best before {expiry.get(o, "?")})' if why == 'expired'
-                        else f'{self.name(o)} is missing' for o, why in m['why'].items()]
-
-            head = f'{meal} ({spec.get("name", meal)})'
-            if missing_main:
-                text = f'{head} cannot be made: ' + joined(t for m in missing_main for t in short_text(m))
-            elif unchecked:
-                text = f'{head} can be made as far as the robot knows: nothing it needs is known to be missing'
-            else:
-                text = f'{head} can be made: ' + joined(m['name'] for m in main) + ' are there'
-            for m in missing_optional:
-                text += f'; optional: {joined(short_text(m))}'
-                deps = [d for d in left_out if d['requires'] == m['kind']]
-                if deps:
-                    text += f', so {joined(d["name"] for d in deps)} {"are" if len(deps) > 1 or deps[0]["need"] > 1 else "is"} left out too'
-            if unchecked:
-                text += f'; not checked yet: {joined(self.name(o) for o in unchecked)}'
-            on_island = [o for o in serve if o in self.island]
-            if on_island:
-                text += f'; already on the island: {joined(self.name(o) for o in on_island)}'
-
-            def out(m):
-                return {'kind': m['kind'], 'name': m['name'], 'need': m['need'], 'short': m['short'], 'why': m['why']}
-
-            return {'meal': meal, 'name': spec.get('name', meal), 'min_battery': spec.get('min_battery'),
-                    'can_make': not missing_main,
-                    'missing_main': [out(m) for m in missing_main],
-                    'missing_optional': [out(m) for m in missing_optional],
-                    'left_out': [{'kind': m['kind'], 'name': m['name'], 'need': m['need'], 'requires': m['requires']}
-                                 for m in left_out],
-                    'unchecked': unchecked, 'serve': serve, 'on_island': on_island,
-                    'chosen': meal == self.chosen_meal, 'message': text}
-
     def snapshot(self):
         with self.lock:
             return {'seq': self.seq, 'time': time.time(), 'variant': self.variant, 'last_change': self.last_change,
                     'static': self.static, 'inventory': copy.deepcopy(self.inventory), 'robot': dict(self.robot),
-                    'chosen_meal': self.chosen_meal, 'island': copy.deepcopy(self.island)}
+                    'island': copy.deepcopy(self.island)}
 
     def publish(self):
         if self.publish_fn is not None:
@@ -233,8 +135,7 @@ def main():
     with open(scene_file) as f:
         scene = apply_variant(yaml.safe_load(f), sys.argv[1] if len(sys.argv) > 1 else 'V0')
     knowledge = KitchenKnowledge(scene)
-    for meal in knowledge.static['meals']:
-        print(knowledge.meal_status(meal)['message'])
+    print(json.dumps(knowledge.snapshot(), indent=1))
 
 
 if __name__ == '__main__':

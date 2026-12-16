@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The scene variants of config/scene.yaml (V0..V8): which objects are missing, which facts differ
+"""The scene variants of config/scene.yaml (V0..V9): which objects are missing, which facts differ
 and which situations the skills server brings about during the run. kitchen_skills.py applies the
 variant it was launched with; kitchen_sim.launch.py reads the `absent` list itself when spawning.
 

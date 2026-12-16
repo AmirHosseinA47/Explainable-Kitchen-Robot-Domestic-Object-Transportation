@@ -235,6 +235,42 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/l_gripper/attach/bowl_3"
+  gz_topic_name: "/pr2/l_gripper/attach/bowl_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/bowl_3"
+  gz_topic_name: "/pr2/l_gripper/detach/bowl_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/bowl_3"
+  gz_topic_name: "/pr2/l_gripper/state/bowl_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/bowl_4"
+  gz_topic_name: "/pr2/l_gripper/attach/bowl_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/bowl_4"
+  gz_topic_name: "/pr2/l_gripper/detach/bowl_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/bowl_4"
+  gz_topic_name: "/pr2/l_gripper/state/bowl_4"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/pr2/l_gripper/attach/cheese"
   gz_topic_name: "/pr2/l_gripper/attach/cheese"
   ros_type_name: "std_msgs/msg/Empty"
@@ -325,6 +361,42 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/l_gripper/attach/plate_3"
+  gz_topic_name: "/pr2/l_gripper/attach/plate_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/plate_3"
+  gz_topic_name: "/pr2/l_gripper/detach/plate_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/plate_3"
+  gz_topic_name: "/pr2/l_gripper/state/plate_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/plate_4"
+  gz_topic_name: "/pr2/l_gripper/attach/plate_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/plate_4"
+  gz_topic_name: "/pr2/l_gripper/detach/plate_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/plate_4"
+  gz_topic_name: "/pr2/l_gripper/state/plate_4"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/pr2/l_gripper/attach/glass_1"
   gz_topic_name: "/pr2/l_gripper/attach/glass_1"
   ros_type_name: "std_msgs/msg/Empty"
@@ -357,6 +429,42 @@
 
 - ros_topic_name: "/pr2/l_gripper/state/glass_2"
   gz_topic_name: "/pr2/l_gripper/state/glass_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/glass_3"
+  gz_topic_name: "/pr2/l_gripper/attach/glass_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/glass_3"
+  gz_topic_name: "/pr2/l_gripper/detach/glass_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/glass_3"
+  gz_topic_name: "/pr2/l_gripper/state/glass_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/l_gripper/attach/glass_4"
+  gz_topic_name: "/pr2/l_gripper/attach/glass_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/detach/glass_4"
+  gz_topic_name: "/pr2/l_gripper/detach/glass_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/l_gripper/state/glass_4"
+  gz_topic_name: "/pr2/l_gripper/state/glass_4"
   ros_type_name: "std_msgs/msg/String"
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
@@ -429,6 +537,42 @@
 
 - ros_topic_name: "/pr2/r_gripper/state/bowl_2"
   gz_topic_name: "/pr2/r_gripper/state/bowl_2"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/bowl_3"
+  gz_topic_name: "/pr2/r_gripper/attach/bowl_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/bowl_3"
+  gz_topic_name: "/pr2/r_gripper/detach/bowl_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/bowl_3"
+  gz_topic_name: "/pr2/r_gripper/state/bowl_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/bowl_4"
+  gz_topic_name: "/pr2/r_gripper/attach/bowl_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/bowl_4"
+  gz_topic_name: "/pr2/r_gripper/detach/bowl_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/bowl_4"
+  gz_topic_name: "/pr2/r_gripper/state/bowl_4"
   ros_type_name: "std_msgs/msg/String"
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
@@ -523,6 +667,42 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/r_gripper/attach/plate_3"
+  gz_topic_name: "/pr2/r_gripper/attach/plate_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/plate_3"
+  gz_topic_name: "/pr2/r_gripper/detach/plate_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/plate_3"
+  gz_topic_name: "/pr2/r_gripper/state/plate_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/plate_4"
+  gz_topic_name: "/pr2/r_gripper/attach/plate_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/plate_4"
+  gz_topic_name: "/pr2/r_gripper/detach/plate_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/plate_4"
+  gz_topic_name: "/pr2/r_gripper/state/plate_4"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/pr2/r_gripper/attach/glass_1"
   gz_topic_name: "/pr2/r_gripper/attach/glass_1"
   ros_type_name: "std_msgs/msg/Empty"
@@ -559,6 +739,42 @@
   gz_type_name: "gz.msgs.StringMsg"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/pr2/r_gripper/attach/glass_3"
+  gz_topic_name: "/pr2/r_gripper/attach/glass_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/glass_3"
+  gz_topic_name: "/pr2/r_gripper/detach/glass_3"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/glass_3"
+  gz_topic_name: "/pr2/r_gripper/state/glass_3"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/pr2/r_gripper/attach/glass_4"
+  gz_topic_name: "/pr2/r_gripper/attach/glass_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/detach/glass_4"
+  gz_topic_name: "/pr2/r_gripper/detach/glass_4"
+  ros_type_name: "std_msgs/msg/Empty"
+  gz_type_name: "gz.msgs.Empty"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/pr2/r_gripper/state/glass_4"
+  gz_topic_name: "/pr2/r_gripper/state/glass_4"
+  ros_type_name: "std_msgs/msg/String"
+  gz_type_name: "gz.msgs.StringMsg"
+  direction: GZ_TO_ROS
+
 
 # Ground-truth object poses (to check results; perception uses the head camera).
 
@@ -582,6 +798,18 @@
 
 - ros_topic_name: "/objects/bowl_2/pose"
   gz_topic_name: "/model/bowl_2/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/bowl_3/pose"
+  gz_topic_name: "/model/bowl_3/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/bowl_4/pose"
+  gz_topic_name: "/model/bowl_4/pose"
   ros_type_name: "tf2_msgs/msg/TFMessage"
   gz_type_name: "gz.msgs.Pose_V"
   direction: GZ_TO_ROS
@@ -616,6 +844,18 @@
   gz_type_name: "gz.msgs.Pose_V"
   direction: GZ_TO_ROS
 
+- ros_topic_name: "/objects/plate_3/pose"
+  gz_topic_name: "/model/plate_3/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/plate_4/pose"
+  gz_topic_name: "/model/plate_4/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/objects/glass_1/pose"
   gz_topic_name: "/model/glass_1/pose"
   ros_type_name: "tf2_msgs/msg/TFMessage"
@@ -624,6 +864,18 @@
 
 - ros_topic_name: "/objects/glass_2/pose"
   gz_topic_name: "/model/glass_2/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/glass_3/pose"
+  gz_topic_name: "/model/glass_3/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/objects/glass_4/pose"
+  gz_topic_name: "/model/glass_4/pose"
   ros_type_name: "tf2_msgs/msg/TFMessage"
   gz_type_name: "gz.msgs.Pose_V"
   direction: GZ_TO_ROS

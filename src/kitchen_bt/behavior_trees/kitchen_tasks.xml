@@ -4,9 +4,10 @@
   milk out of the fridge, the cereal out of the drawer under the oven and the bowl out of the
   drawer under the counter, puts each on the counter, then carries the three to the island.
   Clean the table: the bowl goes from the island into the sink; the milk and cereal go straight back
-  to the fridge and the drawer. Set the table for two (SetTableForTwo, further below): the people
-  choose a breakfast, and the robot checks its battery and the storage places, asks when something
-  is missing or has expired, and brings every item straight from its storage to the island.
+  to the fridge and the drawer. Set the breakfast table (Breakfast, further below): the people say
+  how many are eating and who wants what; the task planner plans the table in PDDL, the robot checks
+  its battery and the storage places, asks when something is missing or has expired, and carries out
+  the plan action by action, replanning the rest when an item is lost on the way.
   The transport part has the same structure as the lab's plan (sunava/pycram transport_demo.py):
   prepare the robot, then for each object: go to it, find it, take it, carry it, set it down.
   Taking out and putting away: the robot stands in front of the fridge or drawer for 10 s (it
@@ -54,178 +55,165 @@
   </BehaviorTree>
 
   <!--
-    Set the table for two (rules in brackets).
-    1. Drive in to the counter.  2. Ask which breakfast (Q1) and choose it.
-    3. Battery (D2): below the meal's min_battery (scene.yaml) the robot asks Q5: "yourselves" ends
-       the run, "charge" charges first.
-    4. Inspect every storage place the meal needs, then ask the knowledge for the meal's status. An
-       item's date is checked only when it is taken out (D1), so until then an item that is there
-       counts as available.
-    5. A main item is missing: inspect the other meal's places. If that meal cannot be made either,
-       the run ends (R6). Otherwise the robot offers it with Q2 (R2): yes - it switches (R3),
-       no - the run ends (R4), no answer twice - the run ends (R5).
-    6. A missing optional item is left out, with the items that go with it (R1).
-    7. Every item goes from its storage place straight to its spot on the island: per-person items
-       to seat_a and seat_b (bowl or plate on main, glass on side), shared items to the middle spots
-       in the order the meal lists them (scene.yaml table_layout). An expired item is put aside on
-       the counter (set_aside) and the robot asks Q4: set - on without it, stop - the run ends (D1).
-       An item that is gone (take_out: item_gone, R7a) or falls out of the hand on the way
-       (navigate: dropped, R7b) leads to Q3: yes - on without it, no - the run ends.
-    A question nobody answers ends the run (Q2 is asked twice first, R5). EndRun records the rule.
-    The tree says nothing to the people besides its questions, and a question holds only the
-    question and its options: the reasons (rules R1-R7, D1, D2) are explanation events of
-    kitchen_monitor.py (/kitchen/events), which the runner waits for before each question.
-    The subtrees share this tree's blackboard (_autoremap): meal, other_meal, answer, serve, ...
+    Set the breakfast table (scenario breakfast; set_for_two runs it too). Rules in brackets.
+    1. Drive in to the counter.
+    2. Q0: how many people are eating (1-4); Q1: how many of them would like cereal with milk (0 to
+       that number). The others have bread and cheese. The task planner (make_plan,
+       kitchen_planner.py) seats them, those who want cereal first, and plans in PDDL.
+    3. Battery (D2): the plan as if everything were there says what the whole run needs
+       (battery_needed). Below it the robot asks Q5: "yourselves" ends the run, "charge" charges first.
+    4. The storage places the table needs are inspected in the order of the planner's inspection
+       tour; then the table is planned from what the robot found there.
+    5. Problems: people who cannot have the meal they wanted (a main item is missing, or there are too
+       few bowls or plates). If the other meal can be made for them, the places it needs are inspected
+       first (if they are not yet) and the robot offers it (R2, Q2): yes - they have it (R3); no - they
+       get nothing and the robot sets for the others, or the run ends if nobody is left (R4); no answer
+       twice - the run ends (R5). Without an alternative they get nothing (R6); the run ends if nobody
+       is left.
+    6. The plan is published as a step ("plan") and carried out action by action by one executor
+       (DoPlanAction): drive -> navigate, take-out -> take_out, set-down -> place, inspect -> inspect.
+       An expired item is put aside on the counter and the robot asks Q4 (D1); an item that is gone
+       (R7a) or falls out of the hand (R7b) leads to Q3. After "go on" the rest of the plan is planned
+       again from the current state without that item, published as a step ("replan") and carried out.
+    A question nobody answers ends the run; only Q2 is asked a second time first. The tree says nothing
+    to the people besides its questions, and a question holds only the question and its options: the
+    reasons (rules R1-R7, D1, D2) are explanation events of kitchen_monitor.py (/kitchen/events), which
+    the runner waits for before each question. The subtrees share this tree's blackboard (_autoremap).
   -->
-  <BehaviorTree ID="SetTableForTwo">
-    <Sequence name="set_the_table_for_two">
-      <Script name="start_values" code="meal := ''; other_meal := ''; answer := ''; seen_fridge := false; seen_oven := false; seen_counter := false; seen_bread_box := false; seen_cabinet := false"/>
+  <BehaviorTree ID="Breakfast">
+    <Sequence name="set_the_breakfast_table">
+      <Script name="start_values"
+              code="answer := ''; switches := ''; declined := ''; reason := ''; expired := false; open_problem := false; nobody_left := false"/>
       <SubTree ID="PrepareRobot" name="prepare_robot"/>
       <NavigateTo name="enter_kitchen_face_counter" place="counter"/>
-      <SubTree ID="ChooseBreakfast" name="choose_breakfast" _autoremap="true"/>
+      <SubTree ID="AskWhoEats" name="ask_who_eats" _autoremap="true"/>
       <SubTree ID="BatteryCheck" name="battery_check" _autoremap="true"/>
-      <SubTree ID="InspectPlaces" name="inspect_storage" for_meal="{meal}" _autoremap="true"/>
-      <SubTree ID="CheckMeal" name="check_meal" _autoremap="true"/>
-      <!-- breakfast_1, cereal with milk: milk and cereal in the middle, a bowl per person -->
-      <SubTree ID="ServeItem" name="serve_milk" _autoremap="true" _skipIf="meal != 'breakfast_1'"
-               object="milk" label="the milk" storage="fridge" spot="middle[0]"/>
-      <SubTree ID="ServeItem" name="serve_cereal" _autoremap="true" _skipIf="meal != 'breakfast_1'"
-               object="breakfast_cereal" label="the cereal" storage="oven" spot="middle[1]"/>
-      <SubTree ID="ServeItem" name="serve_bowl_a" _autoremap="true" _skipIf="meal != 'breakfast_1'"
-               object="bowl" label="the first bowl" storage="counter" spot="seat_a.main"/>
-      <SubTree ID="ServeItem" name="serve_bowl_b" _autoremap="true" _skipIf="meal != 'breakfast_1'"
-               object="bowl_2" label="the second bowl" storage="counter" spot="seat_b.main"/>
-      <!-- breakfast_2, bread and cheese: bread, cheese and (optional) orange juice in the middle,
-           a plate and (optional, with the juice) a glass per person -->
-      <SubTree ID="ServeItem" name="serve_bread" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="bread" label="the bread" storage="bread_box" spot="middle[0]"/>
-      <SubTree ID="ServeItem" name="serve_cheese" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="cheese" label="the cheese" storage="fridge" spot="middle[1]"/>
-      <SubTree ID="ServeItem" name="serve_plate_a" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="plate_1" label="the first plate" storage="cabinet" spot="seat_a.main"/>
-      <SubTree ID="ServeItem" name="serve_plate_b" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="plate_2" label="the second plate" storage="cabinet" spot="seat_b.main"/>
-      <SubTree ID="ServeItem" name="serve_orange_juice" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="orange_juice" label="the orange juice" storage="fridge" spot="middle[2]"/>
-      <SubTree ID="ServeItem" name="serve_glass_a" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="glass_1" label="the first glass" storage="cabinet" spot="seat_a.side"/>
-      <SubTree ID="ServeItem" name="serve_glass_b" _autoremap="true" _skipIf="meal != 'breakfast_2'"
-               object="glass_2" label="the second glass" storage="cabinet" spot="seat_b.side"/>
+      <LoopString name="inspect_storage" queue="{inspection}" value="{action}">
+        <SubTree ID="DoPlanAction" name="inspection_action" _autoremap="true"/>
+      </LoopString>
+      <SubTree ID="PlanTable" name="plan_the_table" _autoremap="true"/>
+      <!-- one problem step per cycle (check the other meal, or offer it); ends when none is open -->
+      <Repeat name="resolve_problems" num_cycles="4">
+        <SubTree ID="ResolveProblem" name="resolve_problem" _autoremap="true" _skipIf="!open_problem"/>
+      </Repeat>
+      <EndRun name="nobody_can_have_breakfast" rule="rule R6" _skipIf="!nobody_left"
+              text="nobody can have breakfast: ${problems_text}; the other meal cannot be made for them either"/>
+      <PublishPlan name="publish_plan" kind="plan" plan="{plan}"/>
+      <LoopString name="serve" queue="{actions}" value="{action}">
+        <SubTree ID="DoPlanAction" name="serving_action" _autoremap="true"/>
+      </LoopString>
       <ParkArms name="park_arms_at_end"/>
     </Sequence>
   </BehaviorTree>
 
-  <!-- Step 2: which breakfast (Q1). The other one is kept in other_meal for step 5. -->
-  <BehaviorTree ID="ChooseBreakfast">
-    <Sequence name="choose_breakfast">
-      <AskQuestion name="ask_which_breakfast" question_id="Q1" answer="{answer}"
-                   text="Good morning! Which breakfast shall I set for the two of you: 1 (cereal with milk) or 2 (bread and cheese)?"/>
-      <EndRun name="nobody_chose" rule="no answer" text="nobody said which breakfast to make"
-              _skipIf="answer != ''"/>
-      <Script name="breakfast_1_chosen" code="meal := 'breakfast_1'; other_meal := 'breakfast_2'"
-              _skipIf="answer != '1'"/>
-      <Script name="breakfast_2_chosen" code="meal := 'breakfast_2'; other_meal := 'breakfast_1'"
-              _skipIf="answer != '2'"/>
-      <ChooseMeal name="choose_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
-                  meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
+  <!-- Step 2: how many are eating (Q0) and how many of them would like cereal with milk (Q1). -->
+  <BehaviorTree ID="AskWhoEats">
+    <Sequence name="ask_who_eats">
+      <AskQuestion name="ask_how_many_eat" question_id="Q0" answer="{people}" text="How many of you are eating?"/>
+      <EndRun name="nobody_said_how_many" rule="no answer" _skipIf="people != ''"
+              text="nobody said how many people are eating"/>
+      <AskQuestion name="ask_how_many_want_cereal" question_id="Q1" answer="{cereal}" options="0..${people}"
+                   text="How many of you would like cereal with milk?"/>
+      <EndRun name="nobody_said_who_wants_cereal" rule="no answer" _skipIf="cereal != ''"
+              text="nobody said how many would like cereal with milk"/>
     </Sequence>
   </BehaviorTree>
 
-  <!-- Step 3, rule D2: is the battery at the chosen meal's min_battery (scene.yaml) or above? -->
+  <!-- Step 3, rule D2: the battery the whole run needs, from the plan as if everything were there (its
+       inspection tour is the one the robot carries out next; after charging, from the charger). -->
   <BehaviorTree ID="BatteryCheck">
     <Sequence name="battery_check">
+      <MakePlan name="plan_as_if_everything_were_there" purpose="battery" assume_present="true"
+                people="{people}" cereal="{cereal}" battery_needed="{battery_needed}" inspection="{inspection}"/>
       <CheckBattery name="read_battery" level="{battery_level}"/>
-      <Sequence name="battery_too_low" _skipIf="battery_level &gt;= min_battery">
+      <Sequence name="battery_too_low" _skipIf="battery_level &gt;= battery_needed">
         <AskQuestion name="ask_low_battery" question_id="Q5" answer="{answer}"
                      text="Could you set it yourselves today, or shall I charge first?"/>
-        <EndRun name="no_answer_on_battery" rule="no answer"
-                text="the battery is too low for ${meal_name} and nobody said whether to charge" _skipIf="answer != ''"/>
-        <EndRun name="people_set_it_themselves" rule="rule D2"
-                text="the battery (${battery_level} %) is too low for ${meal_name} (${min_battery} %); the people set the table themselves"
-                _skipIf="answer != 'yourselves'"/>
+        <EndRun name="no_answer_on_battery" rule="no answer" _skipIf="answer != ''"
+                text="the battery is too low for the table for ${people} and nobody said whether to charge"/>
+        <EndRun name="people_set_it_themselves" rule="rule D2" _skipIf="answer != 'yourselves'"
+                text="the battery (${battery_level} %) is too low for the table for ${people} (${battery_needed} % needed); the people set the table themselves"/>
         <Charge name="charge_battery"/>
+        <MakePlan name="plan_the_inspection_from_the_charger" purpose="inspection" assume_present="true"
+                  people="{people}" cereal="{cereal}" inspection="{inspection}"/>
       </Sequence>
     </Sequence>
   </BehaviorTree>
 
-  <!-- Step 4: looks into every storage place `for_meal` needs, in the order the meal lists its
-       items. A place already looked into in this run is not inspected again. -->
-  <BehaviorTree ID="InspectPlaces">
-    <Sequence name="inspect_places">
-      <Sequence name="places_of_breakfast_1" _skipIf="for_meal != 'breakfast_1'">
-        <Inspect name="look_into_fridge" place="fridge" _skipIf="seen_fridge" _onSuccess="seen_fridge := true"/>
-        <Inspect name="look_into_oven_drawer" place="oven" _skipIf="seen_oven" _onSuccess="seen_oven := true"/>
-        <Inspect name="look_into_counter_drawer" place="counter" _skipIf="seen_counter"
-                 _onSuccess="seen_counter := true"/>
-      </Sequence>
-      <Sequence name="places_of_breakfast_2" _skipIf="for_meal != 'breakfast_2'">
-        <Inspect name="look_into_bread_box" place="bread_box" _skipIf="seen_bread_box"
-                 _onSuccess="seen_bread_box := true"/>
-        <Inspect name="look_into_fridge" place="fridge" _skipIf="seen_fridge" _onSuccess="seen_fridge := true"/>
-        <Inspect name="look_into_cupboard" place="cabinet" _skipIf="seen_cabinet" _onSuccess="seen_cabinet := true"/>
-      </Sequence>
-    </Sequence>
+  <!-- Plans the table for the answers and decisions so far (switches, declined), from what the robot knows:
+       the plan to carry out, and the first open problem (people who cannot have the meal they wanted, can
+       have the other one and have not decided yet). The serving is also planned without "perishables last",
+       so the plan says what that condition costs (for the explanation events). -->
+  <BehaviorTree ID="PlanTable">
+    <MakePlan name="make_plan" purpose="plan" people="{people}" cereal="{cereal}" switches="{switches}"
+              declined="{declined}" compare_without="perishables_last"
+              plan="{plan}" actions="{actions}" items="{items}" nobody_left="{nobody_left}"
+              problems_text="{problems_text}" open_problem="{open_problem}" check_first="{check_first}"
+              problem_meal="{problem_meal}" wanted="{wanted}" other_name="{other_name}" affected="{affected}"
+              affected_words="{affected_words}"/>
   </BehaviorTree>
 
-  <!-- Step 5: can the chosen meal be made? If a main item is missing: the other meal (R6, R2-R5). -->
-  <BehaviorTree ID="CheckMeal">
-    <Sequence name="check_meal">
-      <MealStatus name="status_of_chosen_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
-                  meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
-      <Sequence name="main_item_missing" _skipIf="can_make">
-        <SubTree ID="InspectPlaces" name="inspect_other_meal" for_meal="{other_meal}" _autoremap="true"/>
-        <MealStatus name="status_of_other_meal" meal="{other_meal}" can_make="{other_can_make}"
-                    serve="{other_serve}" meal_name="{other_name}" min_battery="{other_min_battery}"
-                    missing="{other_missing}" left_out="{other_left_out}"/>
-        <EndRun name="neither_breakfast" rule="rule R6" _skipIf="other_can_make"
-                text="${meal_name} cannot be made (${missing}) and ${other_name} cannot be made either (${other_missing})"/>
-        <AskQuestion name="ask_switch" question_id="Q2" answer="{answer}"
-                     text="Shall I make ${other_name} instead?"/>
-        <AskQuestion name="ask_switch_again" question_id="Q2" answer="{answer}" _skipIf="answer != ''"
-                     text="Shall I make ${other_name} instead?"/>
-        <EndRun name="no_answer_twice" rule="rule R5" _skipIf="answer != ''"
-                text="nobody answered whether to make ${other_name} instead, asked twice"/>
-        <EndRun name="people_said_no" rule="rule R4" _skipIf="answer == 'yes'"
-                text="the people do not want ${other_name} instead of ${meal_name}"/>
-        <Script name="switch_meals" code="previous_meal := meal; meal := other_meal; other_meal := previous_meal"/>
-        <ChooseMeal name="choose_other_meal" meal="{meal}" can_make="{can_make}" serve="{serve}"
-                    meal_name="{meal_name}" min_battery="{min_battery}" missing="{missing}" left_out="{left_out}"/>
+  <!-- Step 5 for the open problem: if what the other meal needs for those people has not been checked yet,
+       its places are inspected first (the inspection tour of the plan with the switch) and the table is
+       planned again (the other meal may turn out impossible: R6); otherwise the robot offers it. -->
+  <BehaviorTree ID="ResolveProblem">
+    <IfThenElse name="check_or_offer">
+      <ScriptCondition name="other_meal_not_checked" code="check_first"/>
+      <Sequence name="check_the_other_meal">
+        <Script name="switch_to_try" code="trial := switches .. problem_meal .. ';'"/>
+        <MakePlan name="plan_with_the_switch" purpose="check" people="{people}" cereal="{cereal}"
+                  switches="{trial}" declined="{declined}" inspection="{inspection}"/>
+        <LoopString name="inspect_for_the_other_meal" queue="{inspection}" value="{action}">
+          <SubTree ID="DoPlanAction" name="check_action" _autoremap="true"/>
+        </LoopString>
+        <SubTree ID="PlanTable" name="plan_after_the_check" _autoremap="true"/>
       </Sequence>
-    </Sequence>
-  </BehaviorTree>
-
-  <!-- Steps 6 and 7 for one item (object, label, storage, spot): it is set if it is on the meal's
-       list of items to serve (serve); otherwise it is left out (R1). -->
-  <BehaviorTree ID="ServeItem">
-    <IfThenElse name="serve_or_leave_out">
-      <IsServed name="is_on_the_list" object="{object}" label="{label}" serve="{serve}" left_out="{left_out}"/>
-      <SubTree ID="TakeAndSet" name="take_and_set" _autoremap="true"/>
-      <AlwaysSuccess name="left_out"/>
+      <SubTree ID="OfferOtherMeal" name="offer_other_meal" _autoremap="true"/>
     </IfThenElse>
   </BehaviorTree>
 
-  <!-- Takes the item out at its storage place and carries it straight to its spot on the island.
-       without_item: the robot goes on without this item (it expired, is gone or was dropped). -->
-  <BehaviorTree ID="TakeAndSet">
-    <Sequence name="take_and_set">
-      <Script name="new_item" code="without_item := false; expired := false; reason := ''"/>
-      <NavigateTo name="go_to_storage" place="{storage}"/>
-      <Fallback name="take_out_or_ask">
-        <TakeOut name="take_out" object="{object}" expired="{expired}" reason="{reason}"/>
-        <SubTree ID="CarryOnWithout" name="item_gone" lost="item_gone" rule="rule R7a" _autoremap="true"/>
-      </Fallback>
-      <SubTree ID="SetAside" name="expired_item" _autoremap="true" _skipIf="without_item || !expired"/>
-      <Fallback name="carry_or_ask" _skipIf="without_item">
-        <NavigateTo name="carry_to_island" place="island" reason="{reason}"/>
-        <SubTree ID="CarryOnWithout" name="item_dropped" lost="dropped" rule="rule R7b" _autoremap="true"/>
-      </Fallback>
-      <PlaceAtSpot name="set_down_at_spot" object="{object}" spot="{spot}" target="{target}" _skipIf="without_item"/>
-      <CheckObjectAt name="check_at_spot" object="{object}" goal="{target}" tolerance="0.05" _skipIf="without_item"/>
+  <!-- R2-R5: offers the other meal to the people of the open problem (Q2, asked again if nobody answers):
+       yes - they have it; no - they get nothing, and the run ends if nobody else is having breakfast. -->
+  <BehaviorTree ID="OfferOtherMeal">
+    <Sequence name="offer_other_meal">
+      <Script name="word_offer_to_one" _skipIf="affected != 1"
+              code="who := 'the person who wanted ' .. wanted; offer := 'Would the person who wanted ' .. wanted .. ' like ' .. other_name .. ' instead?'"/>
+      <Script name="word_offer_to_several" _skipIf="affected == 1"
+              code="who := 'the ' .. affected_words .. ' people who wanted ' .. wanted; offer := 'Shall the ' .. affected_words .. ' of you who wanted ' .. wanted .. ' have ' .. other_name .. ' instead?'"/>
+      <AskQuestion name="ask_switch" question_id="Q2" answer="{answer}" text="${offer}"/>
+      <AskQuestion name="ask_switch_again" question_id="Q2" answer="{answer}" text="${offer}" _skipIf="answer != ''"/>
+      <EndRun name="no_answer_twice" rule="rule R5" _skipIf="answer != ''"
+              text="nobody answered whether ${who} would like ${other_name} instead, asked twice"/>
+      <Script name="they_switch" code="switches := switches .. problem_meal .. ';'" _skipIf="answer != 'yes'"/>
+      <Script name="they_decline" code="declined := declined .. problem_meal .. ';'" _skipIf="answer == 'yes'"/>
+      <SubTree ID="PlanTable" name="plan_after_the_answer" _autoremap="true"/>
+      <EndRun name="nobody_left_after_no" rule="rule R4" _skipIf="answer == 'yes' || !nobody_left"
+              text="the people said no to ${other_name} for ${who}, and nobody else is having breakfast"/>
     </Sequence>
   </BehaviorTree>
 
-  <!-- R7a / R7b: the item is gone from its storage place (take_out: item_gone) or fell out of the
-       hand on the way (navigate: dropped). Fails for any other reason, so the run stops as before. -->
+  <!-- Step 6: one action of the plan (action: its JSON) by the robot skill for it, and the reactions the
+       rules ask for: an item that is gone (take_out: item_gone, R7a) or fell out of the hand on the way
+       (navigate: dropped, R7b) -> Q3; an expired item (D1) -> set aside, Q4. A set-down is checked
+       against its spot. -->
+  <BehaviorTree ID="DoPlanAction">
+    <Sequence name="do_plan_action">
+      <Fallback name="act_or_react">
+        <PlanAction name="plan_action" action="{action}" act="{act}" object="{object}" label="{label}"
+                    expired="{expired}" target="{target}" reason="{reason}"/>
+        <SubTree ID="CarryOnWithout" name="item_gone" lost="item_gone" rule="rule R7a" _autoremap="true"/>
+        <SubTree ID="CarryOnWithout" name="item_dropped" lost="dropped" rule="rule R7b" _autoremap="true"/>
+      </Fallback>
+      <SubTree ID="SetAside" name="expired_item" _autoremap="true" _skipIf="!expired || reason != ''"/>
+      <CheckObjectAt name="check_at_spot" object="{object}" goal="{target}" tolerance="0.05"
+                     _skipIf="act != 'set-down' || reason != ''"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- R7a / R7b: the item is gone from its storage place (take_out: item_gone) or fell out of the hand on
+       the way (navigate: dropped). Q3: yes - the rest of the plan is planned again without it, from where
+       the robot is, and published ("replan"); no - the run ends. Fails for any other reason, so the run
+       stops as before. -->
   <BehaviorTree ID="CarryOnWithout">
     <Sequence name="carry_on_without">
       <ScriptCondition name="item_lost" code="reason == lost"/>
@@ -235,12 +223,15 @@
               text="nobody said whether to carry on without ${label}"/>
       <EndRun name="stop_without_item" rule="{rule}" _skipIf="answer == 'yes'"
               text="the people do not want the table set without ${label}"/>
-      <Script name="go_on_without_item" code="without_item := true"/>
+      <MakePlan name="replan_without_item" purpose="replan" replan="true" items="{items}" drop="{object}"
+                plan="{plan}" actions="{actions}"/>
+      <PublishPlan name="publish_replan" kind="replan" plan="{plan}" why="${lost}: ${object}"/>
     </Sequence>
   </BehaviorTree>
 
-  <!-- D1: the item has expired (known once it is taken out). It goes aside on the counter, and the
-       robot asks Q4: set - the rest is set without it, stop - the run ends. -->
+  <!-- D1: the item has expired (known once it is taken out). It goes aside on the counter, and the robot
+       asks Q4: set - the rest of the plan is planned again without it and published ("replan"), stop -
+       the run ends. -->
   <BehaviorTree ID="SetAside">
     <Sequence name="set_aside">
       <NavigateTo name="go_to_counter" place="counter"/>
@@ -251,7 +242,9 @@
               text="nobody said whether to set the rest without ${label}"/>
       <EndRun name="stop_after_expired_item" rule="rule D1" _skipIf="answer == 'set'"
               text="${label} has expired and the people want the robot to stop"/>
-      <Script name="go_on_without_item" code="without_item := true"/>
+      <MakePlan name="replan_without_expired_item" purpose="replan" replan="true" items="{items}"
+                drop="{object}" plan="{plan}" actions="{actions}"/>
+      <PublishPlan name="publish_replan" kind="replan" plan="{plan}" why="expired: ${object}"/>
     </Sequence>
   </BehaviorTree>
 

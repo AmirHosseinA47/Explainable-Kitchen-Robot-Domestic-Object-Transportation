@@ -6,7 +6,7 @@
         "{skill: navigate, params_json: '{\"to\": \"counter\"}'}"
 
 Skills: move_torso, park_arms, look_at, navigate, detect, pick, place, take_out, put_away,
-inspect, battery, charge, object_pose, state, meal_status, choose_meal.
+inspect, battery, charge, object_pose, state, make_plan.
 Every call returns success, a message that says what happened and why (for the explanation
 log), and a JSON result. Each call is also published on /kitchen_skills/events (with its result).
 A step inside a skill that had to be repeated (a Nav2 goal sent again after it was refused, a
@@ -19,7 +19,8 @@ Failures the behaviour tree reacts to carry a reason code: the message starts wi
 
 How the parts work:
   - navigate: Nav2 (NavigateToPose). A heading change of more than ~30 deg is done at the aisle
-    centre, the only place where the PR2 with parked arms has room to turn (0.81 m radius).
+    centre, the only place where the PR2 with parked arms has room to turn (0.81 m radius). A
+    sideways drive longer than 1.6 m (along the counters) goes in equal legs, one Nav2 goal each.
   - detect: a simulated head camera (a "logical camera"): an object is seen when its centre is
     inside the camera's field of view (57 x 45 deg, 0.4-3.5 m) of the PR2's head_plate_frame.
     Object poses come from the simulator; occlusion is not modelled.
@@ -27,7 +28,10 @@ How the parts work:
     seen an object within reach, the object moves from the surface into the left hand, the arm the
     lab's plan uses (just below the parked gripper); at the goal it moves from the hand onto the surface. The
     checks are the ones an arm would need: the object must have been seen and be within reach,
-    the goal must be within reach and free. Moving the object is a pose change in the simulator
+    the goal must be within reach and free. Exception (scene.yaml table_layout, a simulation
+    assumption): at the island spots of table_layout the goal need not be within the 0.85 m reach,
+    so the robot sets all four seats and the middle from the island's south end; the goal must still
+    be in front of it, at a reachable height and free. Moving the object is a pose change in the simulator
     (gz service set_pose); in the hand a fixed joint (Gazebo DetachableJoint) holds it while the
     robot drives. Grasping with the arms is not needed for the project (decided with the
     professor) and was the slowest, least reliable part.
@@ -37,19 +41,30 @@ How the parts work:
     away is the reverse. Doors and drawers stay closed in the simulation. take_out also says whether
     a perishable item is past its best-before date (facts: expiry, today) and fails with item_gone
     when the object is not at its storage pose.
-  - inspect: drives to a storage place, looks into it for `inspect_time` (3 s) and lists which of the
-    objects kept there are there (spawned and at their storage pose) and which are missing.
+  - inspect: drives to a storage place (unless it stands there already), looks into it for `inspect_time`
+    (3 s) and lists which of the objects kept there are there (spawned and at their storage pose) and which
+    are missing.
   - place: x, y on a surface, or a named spot: the island spots of table_layout (seat_a.main,
-    seat_a.side, seat_b.main, seat_b.side, middle[0..2]) and the counter spot set_aside.
+    seat_a.side, ..., seat_d.main, seat_d.side, middle[0..4]; no reach limit, see above) and the
+    counter spot set_aside.
   - battery / charge: a simulated battery (scene.yaml `battery`), starting at facts: battery. It
     drains per metre driven (odometry) and per object handled (take_out, put_away, pick, place).
     charge drives to the charging station (standing pose `charger`), waits and sets it to 100 %.
   - knowledge (kitchen_knowledge.py): what the robot knows during the run, the static facts of
     scene.yaml and the run state: per object present / missing / expired (unknown until inspect or
-    take_out), the battery and the held object, the chosen meal and what is on the island. A JSON
+    take_out), the battery and the held object and what is on the island. A JSON
     snapshot goes out on /kitchen/knowledge (transient local) after every change.
-    meal_status {meal}: the missing main and optional items of a meal, the optional items left out
-    with them (the glasses on the orange juice) and whether it can be made; choose_meal {meal}.
+  - make_plan {people, cereal, switches, declined, assume_present, without, compare_without, purpose,
+    log_dir}: the task planner (kitchen_planner.py, PDDL domain config/breakfast.pddl, Fast Downward) from what
+    the robot knows now (assume_present: as if every object were there): seats, problems, items left out, each
+    item's island spot, the inspection tour of the needed places not inspected yet and the order to serve the
+    items in from where it ends, with cost, engine, solving time, the conditions applied and the battery
+    needed; compare_without (['perishables_last']): the serving also planned without those conditions, its
+    cost in `compared`. {items, drop}: replans the rest of the plan in force without the objects in `drop`
+    and the items that depend on them (no glasses without the orange juice). `purpose`
+    (what the plan is for, e.g. battery, plan, replan) comes back in the result. The domain, problem and
+    plan files of every call are saved into the log folder (log_dir; default: parameter log_dir,
+    ~/kitchen_bt_runs, folder plans_<start time>).
   - navigate waits until the odometry says the base has stopped (at most 3 s) before it answers, and
     measures the distance to the standing pose after that.
   - variants (scene.yaml `flags`): remove_after_inspection removes an object from Gazebo once the
@@ -75,6 +90,7 @@ from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped
 from kitchen_interfaces.srv import Skill
 from kitchen_knowledge import KitchenKnowledge
+import kitchen_planner
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
@@ -98,15 +114,16 @@ OBJECTS = {
     'milk': {'size': (0.064, 0.065, 0.194), 'center': (0.0, 0.0, 0.009)},
     'breakfast_cereal': {'size': (0.147, 0.058, 0.224), 'center': (-0.001, -0.001, 0.010)},
     'bowl': {'size': (0.140, 0.139, 0.067), 'center': (0.0, -0.002, 0.0015)},
-    'bowl_2': {'size': (0.140, 0.139, 0.067), 'center': (0.0, -0.002, 0.0015)},
     'cheese': {'size': (0.09, 0.06, 0.03), 'center': (0.0, 0.0, 0.0)},
     'orange_juice': {'size': (0.06, 0.06, 0.20), 'center': (0.0, 0.0, 0.0)},
     'bread': {'size': (0.14, 0.08, 0.07), 'center': (0.0, 0.0, 0.0)},
-    'plate_1': {'size': (0.16, 0.16, 0.015), 'center': (0.0, 0.0, 0.0)},
-    'plate_2': {'size': (0.16, 0.16, 0.015), 'center': (0.0, 0.0, 0.0)},
-    'glass_1': {'size': (0.065, 0.065, 0.10), 'center': (0.0, 0.0, 0.0)},
-    'glass_2': {'size': (0.065, 0.065, 0.10), 'center': (0.0, 0.0, 0.0)},
 }
+# The bowls, plates and glasses of the table for up to four share their model (scene.yaml object_models).
+for _n in range(2, 5):
+    OBJECTS[f'bowl_{_n}'] = dict(OBJECTS['bowl'])
+for _n in range(1, 5):
+    OBJECTS[f'plate_{_n}'] = {'size': (0.16, 0.16, 0.015), 'center': (0.0, 0.0, 0.0)}
+    OBJECTS[f'glass_{_n}'] = {'size': (0.065, 0.065, 0.10), 'center': (0.0, 0.0, 0.0)}
 SIDE_NAME = {'l': 'left', 'r': 'right'}
 ARM_JOINTS = {s: [n for n in CONTROLLED_JOINTS if n.startswith(f'{s}_') and 'gripper' not in n] for s in 'lr'}
 GRIPPER_CLOSED = 0.0
@@ -123,6 +140,7 @@ CAMERA_FOV = (1.0, 0.8)           # horizontal, vertical (rad)
 CAMERA_RANGE = (0.4, 3.5)
 JOINT_SPEED = 0.8                 # rad/s for interpolated arm motions
 TURN_MIN = 0.5                    # rad; smaller heading changes are done while driving
+LEG_MAX = 1.6                     # m; a longer sideways drive goes in legs (see navigate)
 STORAGE_TOLERANCE = 0.05          # m; an object is in its storage if its centre is this close to its start
 # Floor objects: only the PR2's square base (0.668 m) can touch them; the parked arms are above 1 m.
 BASE_HALF = 0.34                  # m, half the base's side
@@ -204,10 +222,15 @@ class KitchenSkills(Node):
         share = get_package_share_directory('kitchen_gazebo')
         with open(os.path.join(share, 'config', 'scene.yaml')) as f:
             scene = yaml.safe_load(f)
-        # The scene variant (V0..V8, scene.yaml `variants`): which objects are not there, which facts
+        # The scene variant (V0..V9, scene.yaml `variants`): which objects are not there, which facts
         # differ (dates, battery) and which situations to bring about during the run (`flags`).
         self.declare_parameter('variant', 'V0')
         self.scene = apply_variant(scene, self.get_parameter('variant').value)
+        # Task planner (make_plan): its PDDL domain, and where the files of every call go (a folder per start).
+        self.declare_parameter('log_dir', os.path.join(os.path.expanduser('~'), 'kitchen_bt_runs'))
+        self.domain = os.path.join(share, 'config', 'breakfast.pddl')
+        self.plan_folder = os.path.join(self.get_parameter('log_dir').value, time.strftime('plans_%Y%m%d_%H%M%S'))
+        self.plan_calls = 0
         self.ready = threading.Event()
         self.call = threading.local()   # the skill call this thread runs: what was repeated in it (retried)
         # Simulated battery (scene.yaml `battery`): drained by the odometer (on_odom) and per object
@@ -222,7 +245,7 @@ class KitchenSkills(Node):
         self.removed = set()   # objects removed from Gazebo during the run (remove_after_inspection)
         self.flags_done = set()
         # Named places to set things down (place `spot`): the island spots of table_layout
-        # (seat_a.main, ..., middle[0..2]) and the counter spot set_aside.
+        # (seat_a.main, ..., seat_d.side, middle[0..4]) and the counter spot set_aside.
         self.spots = {}
         for group, spots in self.scene.get('table_layout', {}).items():
             items = enumerate(spots) if isinstance(spots, list) else spots.items()
@@ -279,6 +302,7 @@ class KitchenSkills(Node):
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose', callback_group=self.cb)
         self.create_service(Skill, '/kitchen_skills/execute', self.execute, callback_group=self.cb)
         threading.Thread(target=self.release_objects, daemon=True).start()
+        threading.Thread(target=self.load_planner, daemon=True).start()
         self.get_logger().info('kitchen skills: waiting for the robot and the objects')
 
     # ------------------------------------------------------------------ inputs
@@ -416,14 +440,21 @@ class KitchenSkills(Node):
                    {'variant': variant['name'], 'battery': self.level(), 'flags': self.scene['flags']})
         self.get_logger().info('kitchen skills ready')
 
+    def load_planner(self):
+        """Imports the planning library (kitchen_planner.py) ahead of the first make_plan: from the Windows
+        drive that takes several seconds."""
+        try:
+            kitchen_planner.up_modules()
+        except Exception as e:  # noqa: BLE001 - the other skills work without it
+            self.get_logger().warning(f'task planner not available, make_plan will fail: {e!r}')
+
     # ------------------------------------------------------------------ service
     def execute(self, request, response):
         skills = {'move_torso': self.move_torso, 'park_arms': self.park_arms, 'look_at': self.look_at,
                   'navigate': self.navigate, 'detect': self.detect, 'pick': self.pick, 'place': self.place,
                   'take_out': self.take_out, 'put_away': self.put_away, 'inspect': self.inspect,
                   'battery': self.report_battery, 'charge': self.charge,
-                  'object_pose': self.object_pose, 'state': self.state,
-                  'meal_status': self.meal_status, 'choose_meal': self.choose_meal}
+                  'object_pose': self.object_pose, 'state': self.state, 'make_plan': self.make_plan}
         result = {}
         self.call.retries = []
         try:
@@ -627,6 +658,16 @@ class KitchenSkills(Node):
             steps = [('go to the aisle centre', (tx, ty, syaw)),
                      (f'turn {abs(math.degrees(wrap(yaw - syaw))):.0f} deg there', (tx, ty, yaw)),
                      (f'drive to {label}', (x, y, yaw))]
+        else:
+            # Nav2 got stuck on long sideways drives along the counters (from the oven or the cupboard to
+            # the fridge: no progress for 80 s to over 3 minutes), while those up to 1.6 m went smoothly
+            # (7-8 s): a longer sideways drive goes in equal legs along the straight line.
+            dx, dy = x - sx, y - sy
+            ahead, aside = dx * math.cos(syaw) + dy * math.sin(syaw), dy * math.cos(syaw) - dx * math.sin(syaw)
+            legs = math.ceil(math.hypot(dx, dy) / LEG_MAX)
+            if abs(aside) > abs(ahead) and legs > 1:
+                steps = [(f'drive to {label}, leg {k} of {legs}', (sx + dx * k / legs, sy + dy * k / legs, yaw))
+                         for k in range(1, legs)] + [(f'drive to {label}, leg {legs} of {legs}', (x, y, yaw))]
         t0, done, odo0 = time.time(), [], self.odometer
         watch = self.drop_watch(p, (x, y), (sx, sy), steps)
         try:
@@ -634,6 +675,7 @@ class KitchenSkills(Node):
                 self.nav_goal(gx, gy, gyaw, what, watch)
                 done.append(what)
         except Dropped as d:
+            self.knowledge.gone(d.name, 'navigate: dropped')   # no longer kept anywhere the robot takes it from
             raise self.dropped_error(d, label) from None
         # Nav2 reports success within its goal tolerance, possibly while the base still rolls: the
         # answer waits until the base has stopped, and the distance is measured after that.
@@ -644,6 +686,8 @@ class KitchenSkills(Node):
         driven, level = self.odometer - odo0, self.level()
         why = (' (a heading change of more than 30 deg needs the aisle centre: turning with parked arms '
                'sweeps a 0.81 m circle)' if len(steps) > 1 else '')
+        if ', leg ' in steps[0][0]:
+            why = f' (a sideways drive longer than {LEG_MAX} m goes in legs: Nav2 gets stuck on longer ones)'
         if steps[0][0].startswith('drive into'):
             why = (' (the robot came from outside the kitchen; turning with parked arms sweeps a 0.81 m '
                    'circle, which inside only fits at the aisle centre)')
@@ -832,15 +876,17 @@ class KitchenSkills(Node):
         return True
 
     # ------------------------------------------------------------------ carrying
-    def check_reach(self, point, what, pose=None):
-        """Raises SkillError, saying why, if `point` (map) is not where the robot can take or put things."""
+    def check_reach(self, point, what, pose=None, limit=True):
+        """Raises SkillError, saying why, if `point` (map) is not where the robot can take or put things.
+        limit=False leaves out the 0.85 m reach (the island spots of table_layout, a simulation
+        assumption); in front of the robot and the height are checked either way."""
         rel = self.to_robot(point, pose)
         distance = math.hypot(rel[0], rel[1])
         if rel[0] < MIN_FRONT:
             side = 'behind' if rel[0] < 0 else ('left of' if rel[1] > 0 else 'right of')
             raise SkillError(f'{what} is {side} the robot ({rel[0]:.2f} m forward, {rel[1]:.2f} m to the side); '
                              f'it can only take or put things in front of it')
-        if distance > REACH:
+        if limit and distance > REACH:
             raise SkillError(f'{what} is {distance:.2f} m from the robot centre, beyond its {REACH:.2f} m reach '
                              f'({distance - REACH:.2f} m too far; the robot must stand closer)')
         if not SURFACE_HEIGHTS[0] <= point[2] <= SURFACE_HEIGHTS[1] + 0.3:
@@ -1005,7 +1051,10 @@ class KitchenSkills(Node):
             places = list(dict.fromkeys(s['place'] for s in self.scene['storage'].values()))
             raise SkillError(f'nothing is kept at "{place}" (places where things are kept: {", ".join(places)})')
         store = self.scene['storage'][expected[0]]['name']
-        _, drive = self.navigate({'to': place})
+        x, y, yaw = self.scene['standing_poses'][place]
+        rx, ry, ryaw = self.robot_pose(fresh=True)
+        there = math.dist((rx, ry), (x, y)) <= 0.2 and abs(math.degrees(wrap(ryaw - yaw))) <= 15   # as at_storage
+        drive = None if there else self.navigate({'to': place})[1]
         wait = float(self.scene.get('inspect_time', 3.0))
         time.sleep(wait)
         present = [o for o in expected if self.in_storage(o)]
@@ -1018,8 +1067,9 @@ class KitchenSkills(Node):
             found.append(f'{listing(present)} {"is" if len(present) == 1 else "are"} there')
         for o in missing:   # where it is instead, if the robot can tell (in its hand, set down somewhere)
             found.append(f'the {o} is missing' + (f' (it is {self.where_is(o)})' if self.where_is(o) else ''))
-        return (f'looked into {store} for {wait:.0f} s (after driving there: {drive["time_s"]:.0f} s, '
-                f'{drive["driven_m"]:.1f} m): {"; ".join(found)}'), {
+        came = (f'after driving there: {drive["time_s"]:.0f} s, {drive["driven_m"]:.1f} m' if drive
+                else 'it stood there already')
+        return f'looked into {store} for {wait:.0f} s ({came}): {"; ".join(found)}', {
                     'place': place, 'name': store, 'expected': expected, 'present': present, 'missing': missing,
                     'missing_where': where, 'battery': self.level()}
 
@@ -1132,8 +1182,9 @@ class KitchenSkills(Node):
 
     def place(self, p):
         """Sets the carried object down upright at (x, y) on a surface, or at a named spot (`spot`:
-        seat_a.main, seat_a.side, seat_b.main, seat_b.side, middle[0..2] on the island, set_aside on
-        the counter)."""
+        seat_a.main, seat_a.side, ..., seat_d.main, seat_d.side, middle[0..4] on the island, set_aside
+        on the counter). The island spots of table_layout need not be within the 0.85 m reach (a
+        simulation assumption, scene.yaml table_layout); every other goal must be."""
         name = p['object']
         spot = p.get('spot', p.get('at'))
         if spot is not None:
@@ -1150,7 +1201,11 @@ class KitchenSkills(Node):
         top = float(p['z_surface']) if 'z_surface' in p else self.scene['surfaces'][surface]
         goal = np.array([float(gx), float(gy), top])
         at = f'{spot} ({goal[0]:.2f}, {goal[1]:.2f})' if spot else f'({goal[0]:.2f}, {goal[1]:.2f})'
-        distance = self.check_reach(goal, f'the goal {at} on the {surface}', self.robot_pose(fresh=True))
+        # The island spots of table_layout (every named spot but set_aside, on the counter) are set from
+        # the island's south end whatever their distance (scene.yaml table_layout: placement assumption).
+        layout_spot = spot is not None and surface == 'island'
+        distance = self.check_reach(goal, f'the goal {at} on the {surface}', self.robot_pose(fresh=True),
+                                    limit=not layout_spot)
         # The goal spot must be free: no other object whose footprint would overlap.
         radius = max(OBJECTS[name]['size'][:2]) / 2
         for other, o in self.objects.items():
@@ -1189,31 +1244,111 @@ class KitchenSkills(Node):
         if abs(obj['center'][2] - (top + OBJECTS[name]['size'][2] / 2)) > 0.03:
             raise SkillError(f'the {name} is not standing on the {surface} after setting it down '
                              f'(height {obj["center"][2]:.2f} m)')
+        beyond = (f' (beyond its {REACH:.2f} m reach: a table_layout spot, set under the placement assumption)'
+                  if distance > REACH else '')
         return (f'set the {name} down from its {SIDE_NAME[side]} hand on the {surface} at {at}, {distance:.2f} m in '
-                f'front of it, {error * 100:.1f} cm from the target, standing upright'), {
+                f'front of it{beyond}, {error * 100:.1f} cm from the target, standing upright'), {
                     'error_m': error, 'distance_m': distance, 'spot': spot, 'surface': surface,
-                    'target': [float(goal[0]), float(goal[1])], 'battery': level}
+                    'target': [float(goal[0]), float(goal[1])], 'reach_limit': not layout_spot,
+                    'battery': level}
 
-    def meal_status(self, p):
-        """What the robot knows about a meal (scene.yaml meals; default: the chosen one): the missing main
-        and optional items, the optional items left out with them, whether it can be made (kitchen_knowledge.py)."""
-        meal = p.get('meal') or self.knowledge.chosen_meal
-        if not meal:
-            raise SkillError(f'no meal given and none chosen yet (meals: {", ".join(self.scene["meals"])})')
+    def make_plan(self, p):
+        """Plans setting the breakfast table (kitchen_planner.py) from what the robot knows now (inventory, the
+        object in its hand, what is on the island, the places it has inspected, where it stands) and the
+        request: `people` (1-4), `cereal` (how many of them want cereal; the others bread and cheese),
+        `switches` and `declined` (the meals whose problem the people accepted, or declined, the other meal
+        for), `assume_present` (true: as if every object were there, for the battery a whole run needs),
+        `without` (['perishables_last']: plan without that condition), `compare_without` (the serving also
+        planned without those conditions, to tell what they cost: `compared`). With `items` ({object: spot},
+        the plan in force) it replans the rest instead: those items without the objects in `drop` and the items
+        that depend on them (`dependents`), each keeping its spot. `purpose` (what the plan is for) is returned
+        as it is. Saves the domain, problem and plan files of the call into `log_dir` (default: the folder of
+        this start, plans_<time> in parameter log_dir)."""
+        if 'people' not in p and p.get('items') is None:
+            raise SkillError('make_plan needs `people` (how many, 1-4) or, to replan, `items`; optional: cereal, '
+                             'switches, declined, assume_present, without, compare_without, drop, purpose, log_dir')
+        snapshot = self.knowledge.snapshot()
+        inventory = {o: entry['status'] for o, entry in snapshot['inventory'].items()}
+        held = (self.carrying or {}).get('object')
+        x, y, _ = self.robot_pose()
+        replan = p.get('items') is not None
         try:
-            status = self.knowledge.meal_status(meal)
-        except ValueError as e:
-            raise SkillError(str(e)) from None
-        return status['message'], status
+            if replan:
+                plan = kitchen_planner.replan(self.scene, p['items'], p.get('drop', []), (x, y), sorted(self.inspected),
+                                              held, snapshot['island'], p.get('without', []), self.domain)
+            else:
+                plan = kitchen_planner.make_plan(self.scene, p['people'], p.get('cereal', 0),
+                                                 {} if p.get('assume_present') else inventory, p.get('switches', []),
+                                                 (x, y), sorted(self.inspected), held, snapshot['island'],
+                                                 p.get('without', []), self.domain, p.get('declined', []),
+                                                 p.get('compare_without', []))
+        except (ValueError, kitchen_planner.PlanningError) as e:
+            raise SkillError(f'no plan: {e}') from None
+        self.plan_calls += 1
+        folder = p.get('log_dir') or self.plan_folder
+        files = []
+        for part in ('inspection', 'serving'):
+            files += kitchen_planner.write_files(plan[part], folder, f'make_plan_{self.plan_calls:02d}_{part}',
+                                                 self.domain)
+        compared = plan.get('compared')
+        if compared:
+            files += kitchen_planner.write_files(
+                compared['serving'], folder,
+                f'make_plan_{self.plan_calls:02d}_serving_without_{"_and_".join(compared["without"])}', self.domain)
+        names = {m: spec.get('name', m) for m, spec in self.scene['meals'].items()}
+        purpose = f' ({p["purpose"]})' if p.get('purpose') else ''
+        if replan:
+            dropped = [self.scene['display_names'].get(o, o) for o in plan['dropped']]
+            parts = [f'replanned the rest{purpose}: {len(plan["items"])} items'
+                     + (f', without {", ".join(dropped)}' if dropped else '')
+                     + (f' ({", ".join(plan["dependents"])} only with {", ".join(dict.fromkeys(plan["dependents"].values()))})'
+                        if plan['dependents'] else '')]
+        else:
+            seats = '; '.join(f'{", ".join(s["seat"] for s in plan["seats"] if s["meal"] == m)}: {names[m]}'
+                              for m in names if any(s['meal'] == m for s in plan['seats']))
+            parts = [f'planned the table for {p["people"]}{purpose}'
+                     + (' as if everything were there' if p.get('assume_present') else '')
+                     + f' ({seats or "nobody can be served"})']
+            for prob in plan['problems']:
+                decided = ', switched' if prob['switched'] else ', declined' if prob['declined'] else ''
+                check = (f' (not checked yet: {", ".join(prob["other_places"])})'
+                         if prob['other_possible'] and prob['other_places'] else '')
+                parts.append(f'{prob["meal"]} {"cannot be made" if prob["kind"] == "meal_missing" else "not for everyone"}'
+                             f' ({", ".join(prob["missing"])} missing) for {", ".join(prob["people"])}; '
+                             f'{prob["other_name"]} {"possible" if prob["other_possible"] else "not possible"} for '
+                             f'them{check}{decided}')
+            for item in plan['left_out']:
+                parts.append(f'left out: {item["kind"]} ('
+                             + (f'needs {item["requires"]})' if item['reason'] == 'requires' else 'missing)'))
+        for part in ('inspection', 'serving'):
+            r = plan[part]
+            if r['engine']:
+                parts.append(f'{part}: {len(r["actions"])} actions, {r["driving_m"]:.1f} m '
+                             f'({r["engine"]}, {r["solve_time_s"]:.2f} s)')
+        parts.append(f'conditions: {", ".join(plan["conditions"]) or "none"}; battery needed {plan["battery_needed"]} %')
+        if compared:
+            parts.append(f'without {" and ".join(compared["without"])}: {compared["cost"]} cm '
+                         f'({plan["cost"] - compared["cost"]} cm less)')
+        parts.append(f'files in {folder}')
 
-    def choose_meal(self, p):
-        """Records the meal the people chose (into the knowledge) and says what the robot knows about it."""
-        try:
-            self.knowledge.choose_meal(p.get('meal'))
-            status = self.knowledge.meal_status(p['meal'])
-        except ValueError as e:
-            raise SkillError(str(e)) from None
-        return f'chose {status["meal"]} ({status["name"]}); ' + status['message'], status
+        def summary(r):
+            return {k: r[k] for k in ('cost', 'driving_m', 'handlings', 'engine', 'search', 'optimal', 'solve_time_s',
+                                      'fallback_reason', 'conditions', 'battery_needed')} | {'actions': len(r['actions'])}
+
+        result = {k: plan[k] for k in ('seats', 'problems', 'left_out', 'items', 'places', 'switches', 'declined',
+                                       'dropped', 'dependents', 'actions', 'cost', 'driving_m', 'handlings', 'engine',
+                                       'solve_time_s', 'conditions', 'battery_needed') if k in plan}
+        result.update(inspection=summary(plan['inspection']), serving=summary(plan['serving']), files=files,
+                      robot=[round(x, 3), round(y, 3)], inspected_before=sorted(self.inspected), replan=replan,
+                      purpose=p.get('purpose', ''), meal_names=names)
+        if compared:
+            result['compared'] = {'without': compared['without'], 'cost': compared['cost'],
+                                  'driving_m': compared['driving_m'], 'serving': summary(compared['serving']),
+                                  'actions': [a['pddl'] for a in compared['serving']['actions']]}
+        if not replan:
+            result.update(people=int(p['people']), cereal=int(p.get('cereal', 0)),
+                          assume_present=bool(p.get('assume_present')))
+        return '; '.join(parts), result
 
     def object_pose(self, p):
         name = p['object']

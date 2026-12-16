@@ -62,7 +62,7 @@ def generate_launch_description():
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
         DeclareLaunchArgument('variant', default_value='V0',
-                              description='Scene variant V0..V8 (config/scene.yaml, `variants`)'),
+                              description='Scene variant V0..V9 (config/scene.yaml, `variants`)'),
         simulation,
         map_to_world,
         map_server,

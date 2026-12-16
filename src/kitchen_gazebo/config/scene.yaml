@@ -15,9 +15,12 @@
 #  - Table poses: the long sides of the island have chairs, so the robot sets the table from the
 #    island's south end. The objects stand 26 cm from that end (at 6 cm a slightly tilted cereal
 #    box fell off, tested) and at least 7 cm apart.
-#  - More objects for "set the table for two" (the lab has three): bread, cheese, orange juice, a
-#    second bowl, two plates and two glasses, all simple shapes (models/). They are kept in the
-#    fridge, the drawers, a bread box spot on the counter and the tall cupboard right of the oven.
+#  - More objects for setting the table for up to four people (the lab has three): bread, cheese,
+#    orange juice, three more bowls, four plates and four glasses, all simple shapes (models/). They
+#    are kept in the fridge, the drawers, a bread box spot on the counter and the tall cupboard right
+#    of the oven.
+#  - Placing on the island: the robot sets the spots of table_layout from the island's south end
+#    without the reach limit (a simulation assumption, see table_layout).
 
 robot_start: [2.45, 1.52, 0.0]      # x, y, yaw: outside, behind the east wall (next to the oven
                                     # side). Facing east: the parked arms (1.44 m) lie along the
@@ -32,51 +35,71 @@ objects:            # where each object starts, put away (model origin: x, y, z,
   breakfast_cereal: [1.50, 1.92, 0.297, 0.0]    # deep drawer under the oven
   bowl:             [1.50, 0.89, 0.762, 0.0]    # top drawer under the counter, left of the sink
   bowl_2:           [1.50, 1.10, 0.762, 0.0]    # same drawer, next to the first bowl
+  bowl_3:           [1.68, 0.89, 0.762, 0.0]    # same drawer, behind the first bowl (4 cm gap;
+  bowl_4:           [1.68, 1.10, 0.762, 0.0]    # drawer x 1.24..1.81), and behind the second
   cheese:           [1.55, -1.22, 0.543, 0.0]   # fridge, same shelf as the milk, to its right
   orange_juice:     [1.55, -0.90, 0.628, 0.0]   # fridge, same shelf, to the milk's left
   bread:            [1.45, 1.20, 0.890, 0.0]    # on the counter, left end: the bread box spot
   plate_1:          [1.37, 1.48, 0.829, 0.0]    # cupboard right of the oven, third shelf (0.82 m)
   plate_2:          [1.62, 1.48, 0.829, 0.0]    # same shelf, behind the first plate
+  plate_3:          [1.37, 1.48, 0.499, 0.0]    # same cupboard, second shelf (0.49 m), below the
+  plate_4:          [1.62, 1.48, 0.499, 0.0]    # first two (a shelf holds two plates, 25 x 49 cm)
   glass_1:          [1.40, 1.48, 1.200, 0.0]    # same cupboard, fourth shelf (1.15 m)
   glass_2:          [1.59, 1.48, 1.200, 0.0]
+  glass_3:          [1.495, 1.48, 1.200, 0.0]   # same shelf: four glasses in a row 9.5 cm apart
+  glass_4:          [1.685, 1.48, 1.200, 0.0]   # (3 cm gaps), the last 2 cm from the back
 
 object_models:      # Gazebo model (folder in models/) of each object; also the kind a meal asks
-                    # for (two bowls are both "bowl")
+                    # for (the four bowls are all "bowl"). A meal that needs n of a kind takes the
+                    # first n of them in this order that are there.
   milk: milk
   breakfast_cereal: breakfast_cereal
   bowl: bowl
   bowl_2: bowl
+  bowl_3: bowl
+  bowl_4: bowl
   cheese: cheese
   orange_juice: orange_juice
   bread: bread
   plate_1: plate
   plate_2: plate
+  plate_3: plate
+  plate_4: plate
   glass_1: glass
   glass_2: glass
+  glass_3: glass
+  glass_4: glass
 
 kind_names:         # how the robot names a kind of object (object_models) when it talks about the
-                    # meal: one of it, and, for the kinds that come in twos, both
+                    # meal: one of it (`one`), and, for the kinds that come in numbers, two to four
+                    # of them (`two`, `three`, `four`: "three bowls", "four plates")
   milk:             {one: the milk}
   breakfast_cereal: {one: the cereal}
-  bowl:             {one: a bowl, many: two bowls}
+  bowl:             {one: a bowl, two: two bowls, three: three bowls, four: four bowls}
   cheese:           {one: the cheese}
   orange_juice:     {one: the orange juice}
   bread:            {one: the bread}
-  plate:            {one: a plate, many: two plates}
-  glass:            {one: a glass, many: two glasses}
+  plate:            {one: a plate, two: two plates, three: three plates, four: four plates}
+  glass:            {one: a glass, two: two glasses, three: three glasses, four: four glasses}
 
 display_names:      # how each object is named in the logs
   milk: the milk
   breakfast_cereal: the cereal
   bowl: the bowl
   bowl_2: the second bowl
+  bowl_3: the third bowl
+  bowl_4: the fourth bowl
   cheese: the cheese
   orange_juice: the orange juice
   bread: the bread
   plate_1: the first plate
   plate_2: the second plate
+  plate_3: the third plate
+  plate_4: the fourth plate
   glass_1: the first glass
   glass_2: the second glass
+  glass_3: the third glass
+  glass_4: the fourth glass
 
 storage:            # where the robot stands (a standing pose below) to take each object out or
                     # put it back. It cannot open doors or drawers: it stands there for
@@ -86,13 +109,19 @@ storage:            # where the robot stands (a standing pose below) to take eac
   breakfast_cereal: {place: oven, name: the drawer under the oven}
   bowl:             {place: counter, name: the drawer under the counter}
   bowl_2:           {place: counter, name: the drawer under the counter}
+  bowl_3:           {place: counter, name: the drawer under the counter}
+  bowl_4:           {place: counter, name: the drawer under the counter}
   cheese:           {place: fridge, name: the fridge}
   orange_juice:     {place: fridge, name: the fridge}
   bread:            {place: bread_box, name: the bread box on the counter}
   plate_1:          {place: cabinet, name: the cupboard right of the oven}
   plate_2:          {place: cabinet, name: the cupboard right of the oven}
+  plate_3:          {place: cabinet, name: the cupboard right of the oven}
+  plate_4:          {place: cabinet, name: the cupboard right of the oven}
   glass_1:          {place: cabinet, name: the cupboard right of the oven}
   glass_2:          {place: cabinet, name: the cupboard right of the oven}
+  glass_3:          {place: cabinet, name: the cupboard right of the oven}
+  glass_4:          {place: cabinet, name: the cupboard right of the oven}
 storage_time: 10.0
 
 counter_spots:      # where each object is put on the counter before it goes to the island (x, y)
@@ -107,34 +136,54 @@ table_poses:        # setting the table (the lab's three objects): where each go
   breakfast_cereal: [-1.27, 0.75]
   bowl:             [-1.06, 0.75]
 
-table_layout:       # setting the table for two: spots on the island (x, y). The two people sit on
-                    # the chairs nearest the island's south end, one on each long side (chair_east_1,
-                    # chair_west_1); each gets a main spot (plate or bowl) and a side spot (glass, at
-                    # the island's edge). Shared items go to the middle spots, in the order the meal
-                    # lists them (the first is the roomiest). Reach check: the robot sets everything
-                    # from the `island` standing pose; its reach is 0.85 m from the robot centre and
-                    # it stops up to 7 cm from the pose (tested), so every spot is at most 0.75 m
-                    # from (-1.06, 0.04). Farthest: the side spots, 0.75 m. No second pose is needed.
+table_layout:       # setting the table for one to four people: spots on the island (x, y). Each
+                    # person sits on a chair at a long side of the island: seat_a and seat_b at its
+                    # south end (chair_east_1, chair_west_1), seat_c and seat_d at the far pair
+                    # (chair_east_2, chair_west_2). Each seat has a main spot (plate or bowl) and a side
+                    # spot (glass, 2 cm from the island's edge). Shared items go to the middle spots,
+                    # in the order the meal lists them: five spots (enough for the milk, cereal,
+                    # bread, cheese and orange juice at once) on the island's centre line between the
+                    # seats, 20 cm apart (any two of them fit side by side: bread 14 x 8 cm, cereal
+                    # 15 x 6 cm) and at least 36 cm from every seat spot (centres).
+                    # PLACEMENT ASSUMPTION (simulation only, like taking things out of closed drawers):
+                    # the robot sets every spot of this layout from the `island` standing pose
+                    # (-1.06, 0.04) at the island's south end, and `place` does not enforce its 0.85 m
+                    # reach for these spots: seat_a and seat_b are within reach (0.69-0.75 m), the
+                    # middle spots are 0.95-1.75 m away and seat_c and seat_d 2.05-2.07 m. `place`
+                    # still checks that the spot is in front of the robot, at a reachable height and
+                    # free. Everywhere else (the counter, set_aside, x/y goals such as those of "set")
+                    # the 0.85 m reach is enforced as before.
   seat_a:           # east side, in front of chair_east_1
     main: [-0.845, 0.70]     # 0.69 m from the standing pose
     side: [-0.72, 0.70]      # 0.74 m; 2 cm from the island's edge (glass radius 3.25 cm)
   seat_b:           # west side, in front of chair_west_1
     main: [-1.285, 0.70]     # 0.70 m
     side: [-1.41, 0.70]      # 0.75 m
-  middle:
-    - [-1.06, 0.76]          # 0.72 m; room for the widest item (bread 14 cm, cereal 15 cm)
-    - [-0.99, 0.60]          # 0.56 m
-    - [-1.13, 0.60]          # 0.56 m
+  seat_c:           # east side, in front of chair_east_2 (y 2.127); 4.7 cm south of the chair's
+                    # centre so a plate (16 cm) stays 3.8 cm clear of the island's stove (y >= 2.198)
+    main: [-0.845, 2.08]     # 2.05 m
+    side: [-0.72, 2.08]      # 2.07 m
+  seat_d:           # west side, in front of chair_west_2
+    main: [-1.285, 2.08]     # 2.05 m
+    side: [-1.41, 2.08]      # 2.07 m
+  middle:           # south to north; the first three serve the table for two
+    - [-1.065, 0.99]         # 0.95 m; 36 cm from seat_a.main and seat_b.main
+    - [-1.065, 1.19]         # 1.15 m
+    - [-1.065, 1.39]         # 1.35 m; the centre between the four seats
+    - [-1.065, 1.59]         # 1.55 m
+    - [-1.065, 1.79]         # 1.75 m; 36 cm from seat_c.main and seat_d.main
 
-meals:              # what "set the table for two" puts on the island. count: how many; per_person:
-                    # one per seat (true) or shared, in the middle (false). `requires`: an optional
-                    # item only makes sense with another one (glasses only with the juice).
-                    # `min_battery`: the level (percent) the robot needs before it starts on the
-                    # meal (rule D2): what a whole run uses (drive in, inspection, every item from
-                    # storage to the island) plus 20 %.
+meals:              # what the breakfast table gets (scenario breakfast: each person has one of the
+                    # two meals). count: how many of a shared item (the planner sets per-person items
+                    # for every person having the meal); per_person: one per seat (true) or shared,
+                    # in the middle (false). `requires`: an optional item only makes sense with
+                    # another one (glasses only with the juice; a replan that loses the juice drops
+                    # them too). `short_name`: the meal in a question to the people who wanted it
+                    # ("the person who wanted cereal"). The battery a run needs comes from the
+                    # planner (battery_needed).
   breakfast_1:
     name: cereal with milk
-    min_battery: 41   # measured (set_for_two, V0, 4 items): 100 -> 66 %, + 20 %
+    short_name: cereal
     main:
       - {object: milk, count: 1, per_person: false}
       - {object: breakfast_cereal, count: 1, per_person: false}
@@ -142,7 +191,7 @@ meals:              # what "set the table for two" puts on the island. count: ho
     optional: []
   breakfast_2:
     name: bread and cheese
-    min_battery: 60   # measured with all 7 items: 100 -> 50 % (51.4 m, 14 handlings), + 20 %
+    short_name: bread and cheese
     main:
       - {object: bread, count: 1, per_person: false}
       - {object: cheese, count: 1, per_person: false}
@@ -155,9 +204,11 @@ questions:          # what the robot can ask the people (service /kitchen/ask, k
                     # the question id, what it is about and the answers it takes (`options`; a
                     # request with no options gets these). The robot words the question itself.
                     # No answer within the request's timeout_s counts as silence.
-  Q1: {about: 'which breakfast to make (breakfast_1 or breakfast_2)', options: ['1', '2']}
-  Q2: {about: 'an item of the chosen breakfast is missing: switch to the other breakfast?',
-       options: ['yes', 'no']}
+  Q0: {about: 'how many people are eating', options: ['1', '2', '3', '4']}
+  Q1: {about: 'how many of them would like cereal with milk (the others have bread and cheese); the
+       robot offers 0 to the number of people', options: ['0', '1', '2', '3', '4']}
+  Q2: {about: 'the meal some people wanted cannot be made for them: would they like the other one
+       instead?', options: ['yes', 'no']}
   Q3: {about: 'an item is missing: carry on without it?', options: ['yes', 'no']}
   Q4: {about: 'an item has expired: set the rest of the table without it, or stop?',
        options: ['set', 'stop']}
@@ -188,7 +239,7 @@ battery:            # the simulated battery (kitchen_skills.py; start level: fac
 inspect_time: 3.0   # s the robot stands at a place to look into it (inspect, and take_out of an
                     # item that is not there)
 
-variants:           # one is chosen with the launch argument variant:=V0..V8 (default V0). `absent`:
+variants:           # one is chosen with the launch argument variant:=V0..V9 (default V0). `absent`:
                     # objects that are not spawned. `facts`: values that replace the ones above.
                     # `flags`: situations the skills server brings about during the run (the
                     # launch only stores them):
@@ -209,11 +260,13 @@ variants:           # one is chosen with the launch argument variant:=V0..V8 (de
   V4: {description: no milk and no bread, absent: [milk, bread]}
   V5: {description: no milk and the cheese has expired, absent: [milk],
        facts: {expiry: {cheese: '2026-12-10'}}}
-  V6: {description: "battery at 20 percent (below both meals' min_battery; about 13 percent left after the
+  V6: {description: "battery at 20 percent (below what any breakfast run needs; about 13 percent left after the
        drive in, enough to reach the charger)", facts: {battery: 20}}
   V7: {description: the cereal is there at the check but is removed after the inspection tour,
        flags: {remove_after_inspection: breakfast_cereal}}
   V8: {description: the robot drops the milk while carrying it, flags: {drop_while_carrying: milk}}
+  V9: {description: "only two bowls (bowl_3 and bowl_4 are not there): not enough bowls for everyone at a
+       table for three or four", absent: [bowl_3, bowl_4]}
 
 surfaces:           # top heights
   counter: 0.852
@@ -254,6 +307,8 @@ torso_height: 0.30         # the lab's "high" torso position, kept while working
 # The first pair of chairs stands at the island's south end, where the table is set for two: the
 # robot can only reach the island from that end (its 0.85 m reach from the standing pose covers
 # y 0.55..0.80 of the island), and the chairs must stay out of its turning circle at the turn point.
+# The second pair (seat_c, seat_d) is set from the same pose under the placement assumption of
+# table_layout.
 furniture:
   chair_east_1:   {model: chair, pose: [-0.415, 0.85, 3.1416],    size: [0.45, 0.45], in_map: true}
   chair_east_2:   {model: chair, pose: [-0.415, 2.127, 3.1416],    size: [0.45, 0.45], in_map: true}
